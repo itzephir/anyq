@@ -1,14 +1,16 @@
-use anyq_plugin_wire::{HostFrame, MAX_FRAME_BYTES, PluginFrame, decode, encode};
+use anyq_plugin_wire::{HostDecoder, HostFrame, MAX_FRAME_BYTES, PluginFrame, encode};
 use anyq_queue_api::{Error, Result};
 use std::io::{BufRead, Write};
 
 pub(crate) fn receive(input: &mut impl BufRead) -> Result<Option<HostFrame>> {
     let mut bytes = Vec::new();
+    let mut decoder = HostDecoder::default();
     loop {
         let available = input
             .fill_buf()
             .map_err(|error| Error::Storage(error.to_string()))?;
         if available.is_empty() {
+            decoder.finish()?;
             return if bytes.is_empty() {
                 Ok(None)
             } else {
@@ -26,7 +28,10 @@ pub(crate) fn receive(input: &mut impl BufRead) -> Result<Option<HostFrame>> {
         input.consume(count);
         if bytes.last() == Some(&b'\n') {
             bytes.pop();
-            return decode(&bytes).map(Some);
+            if let Some(frame) = decoder.push(&bytes)? {
+                return Ok(Some(frame));
+            }
+            bytes.clear();
         }
     }
 }

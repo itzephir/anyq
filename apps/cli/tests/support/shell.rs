@@ -84,7 +84,7 @@ fn port(marker: &Path) -> u16 {
 #[test]
 fn nonzero_outcomes_bounded_logs_and_autocomplete_policy_survive_restart() {
     for autocomplete in [false, true] {
-        let queue = Queue::new();
+        let queue = crate::plugin_queue::new_queue();
         queue.topic("cpu");
         enable(&queue, "shell");
         let marker = queue.log("work");
@@ -136,7 +136,7 @@ fn nonzero_outcomes_bounded_logs_and_autocomplete_policy_survive_restart() {
 
 #[test]
 fn sequential_commands_stop_after_first_failure_and_native_launch_failure_is_recorded() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     enable(&queue, "shell");
     let commands = if cfg!(windows) {
@@ -187,7 +187,7 @@ fn sequential_commands_stop_after_first_failure_and_native_launch_failure_is_rec
 
 #[test]
 fn delayed_relative_src_uses_captured_client_origin() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     enable(&queue, "shell");
     let project = queue.dir.path().join("project with spaces");
@@ -239,7 +239,7 @@ fn delayed_relative_src_uses_captured_client_origin() {
 
 #[test]
 fn topic_commands_and_invalid_task_plans_never_launch_work() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     enable(&queue, "shell");
     let marker = queue.log("never");
@@ -277,7 +277,7 @@ fn topic_commands_and_invalid_task_plans_never_launch_work() {
 #[test]
 fn descendants_outliving_the_leader_stop_before_manual_disable_or_shutdown_cleanup() {
     for action in ["manual", "disable", "shutdown"] {
-        let queue = Queue::new();
+        let queue = crate::plugin_queue::new_queue();
         queue.topic("cpu");
         enable(&queue, "shell");
         let marker = queue.log("tree");
@@ -330,7 +330,7 @@ fn descendants_outliving_the_leader_stop_before_manual_disable_or_shutdown_clean
 
 #[test]
 fn timeout_stops_the_entire_shell_tree_before_resource_reuse() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let clock = queue.dir.path().join("clock");
     fs::write(&clock, "0").unwrap();
     let result = TestProcess::spawn(
@@ -369,7 +369,7 @@ fn timeout_stops_the_entire_shell_tree_before_resource_reuse() {
 #[test]
 fn plugin_crash_before_or_after_spawn_never_relaunches_or_releases_resources() {
     for stage in ["shell.before-spawn", "shell.after-spawn"] {
-        let queue = Queue::new();
+        let queue = crate::plugin_queue::new_queue();
         let gate = queue.dir.path().join("shell-gate");
         let output = TestProcess::spawn(
             queue
@@ -434,7 +434,7 @@ fn plugin_crash_before_or_after_spawn_never_relaunches_or_releases_resources() {
 
 #[test]
 fn owner_crash_preserves_uncertain_shell_receipt_and_never_reuses_live_resources() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let owner = queue.spawn_owner();
     queue.topic("cpu");
     enable(&queue, "shell");
@@ -473,7 +473,7 @@ fn owner_crash_preserves_uncertain_shell_receipt_and_never_reuses_live_resources
 
 #[test]
 fn timeout_winning_before_managed_registration_prevents_launch_without_poisoning_delivery() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let gate = queue.dir.path().join("registration-gate");
     let clock = queue.dir.path().join("clock");
     fs::write(&clock, "0").unwrap();
@@ -513,7 +513,7 @@ fn timeout_winning_before_managed_registration_prevents_launch_without_poisoning
 
 #[test]
 fn large_durable_history_is_recovered_in_bounded_pages_without_blocking_new_work() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     queue.task("history", &["cpu"]);
     queue.call(&["task", "complete", "history"]);

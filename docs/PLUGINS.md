@@ -88,9 +88,10 @@ while the runtime is active.
 
 ## Events
 
-Queue schema 5 adds a persistent random database identity, monotonically ordered
+Queue schema 6 retains the persistent random database identity, monotonically ordered
 outbox, task caller directories, completion receipts and managed-work records.
-Schemas 2/3/4 upgrade without admitting queued tasks or creating historical events.
+It adds bounded execution details to managed work. Schemas 2/3/4/5 upgrade without
+admitting queued tasks or creating historical events.
 The daemon injects plugin storage initialization into that same schema transaction;
 a failure or interruption cannot leave a partial feature migration.
 
@@ -113,9 +114,9 @@ origins and unresolved managed work pin needed history, including while disabled
 Completed queue action receipts retain their results independently of event
 retention. This outbox is not an event-sourced replacement for tasks and topics.
 
-## Protocol version 1
+## Protocol version 3
 
-Each stdio line is one UTF-8 JSON object. Stdout is protocol-only; stderr is bounded
+Each physical stdio line is one UTF-8 JSON object. Stdout is protocol-only; stderr is bounded
 diagnostics and is never interpreted as a frame. Both peers use the public types
 in `anyq-plugin-wire`, also usable by first-party implementations. Numbers in
 metadata are textual decimal literals to preserve precision:
@@ -132,26 +133,67 @@ natural JSON; the typed envelope belongs only to transport.
 The host begins with:
 
 ```json
-{"type":"hello","version":1,"plugin":"observer","max_frame_bytes":16777216,"state":{"object":[]}}
+{"type":"hello","version":3,"plugin":"observer","max_frame_bytes":16777216,"state":{"object":[]}}
 ```
 
 The plugin responds once with its subscriptions and required capabilities:
 
 ```json
-{"type":"hello","version":1,"subscriptions":["task.running"],"capabilities":["read","complete","state","timers","managed"]}
+{"type":"hello","version":3,"subscriptions":["task.running"],"capabilities":["read","complete","state","timers","managed"]}
 ```
 
 Available subscriptions are `task.registered`, `task.linked`, `task.running`,
 `task.completed`, `task.metadata-changed`, `topic.created`,
 `topic.capacity-changed`, `topic.autostart-changed` and `topic.metadata-changed`.
-Unknown versions, subscriptions or capabilities fail the handshake. Frames have
-a 16 MiB byte limit and a 256-level physical nesting limit. The default handshake
+Unknown versions, subscriptions or capabilities fail the handshake. Physical lines
+and complete plugin-originated messages have a 16 MiB byte limit. Decoded JSON
+has a 256-level nesting limit, including reassembled host messages. The default handshake
 and event acknowledgement deadline is five seconds. Protocol queues and stderr
 are bounded; over 64 KiB of stderr per instance fails that process. Raw stderr is
 not copied into ordinary diagnostics. Failed consumers retry independently with
 250 ms exponential backoff capped at 60 seconds. After eight consecutive failures,
 explicit enable is required to try again. A successful acknowledgement resets
 failures. Other queue clients keep working.
+
+### Large host messages
+
+A host message whose serialized UTF-8 JSON exceeds 16 MiB is sent as consecutive
+physical `chunk` lines. This applies to complete host messages, including event
+snapshots and capability results; plugin output remains one bounded line per
+message. A chunk envelope has this shape:
+
+```json
+{"type":"chunk","offset":0,"total":18000000,"data":"{\"type\":\"event\",..."}
+```
+
+`data` is a nonempty segment of the serialized logical message, encoded as a JSON
+string. `offset` and `total` count its **decoded UTF-8 bytes**, not characters or
+the escaped chunk envelope. The first offset is zero, every next offset equals
+the bytes accumulated so far, and every chunk repeats the same total. The final
+chunk brings the accumulated length to exactly total. Segments end on UTF-8
+boundaries; the host currently uses at most 4 MiB of logical JSON per chunk, leaving
+room for escaping within the unchanged physical limit.
+
+Reassemble before parsing or processing the logical frame. Reject empty data,
+inconsistent totals, gaps, overlaps, length overruns, nested chunk envelopes,
+interleaved ordinary messages and EOF before completion. Do not allocate the
+announced total in advance. The complete snapshot can exceed 16 MiB and memory
+scales with its actual size; metadata and topic snapshots are never omitted to
+fit a line. Physical line bounds and one unacknowledged delivery still apply.
+Rust consumers can pass lines to `anyq_plugin_wire::HostDecoder` and call `finish`
+on EOF; [observer.py](../examples/observer.py) shows the Python equivalent.
+
+Only acknowledge the reassembled delivery ID. A failure before acknowledgement
+replays the whole original message from its first chunk with the same identity.
+The host's asynchronous writer keeps each sequence contiguous, including when
+cancellations or capability results are queued.
+
+Protocol 3 adds this framing contract to protocol 2. Protocol 1/2 plugins must
+upgrade their readers and handshake version together; old handshakes fail
+explicitly without acknowledging pending events. Update installed external and
+first-party plugin executables together with the host. No database migration is
+required by the protocol change. Event snapshot version 1, plugin-storage version
+2 and daemon protocol 8 are separate version numbers.
 
 The host sends `{"type":"event","delivery_id":"event:...","event":...}` or
 `{"type":"timer","delivery_id":"timer:...","timer":...}`. At most one delivery
@@ -170,6 +212,9 @@ timers; state and individual timer payloads follow the metadata budget. Timer
 identities and absolute deadlines survive restarts. Overdue timers are delivered
 when the daemon and plugin are available, with their original deadline. Duplicate
 acknowledgements cannot reapply a state change or remove a newer timer version.
+Each live session traverses due timers in `(deadline, id)` order and wraps after
+the last one. Replacing a blocked timer at the same overdue deadline cannot starve
+independent due timers; restart preserves deadlines and begins a new traversal.
 
 ## Capabilities and receipts
 
@@ -187,9 +232,9 @@ and result schemas are defined by `CapabilityRequest` and `CapabilityResult`:
 | `read-task` with `name` | `read` | `task` with task snapshot |
 | `read-state` | `state` | `state` with namespaced state |
 | `complete` with `action_id`, `task`, optional `force` | `complete` | `task` or `completion-pending` |
-| `managed-register` with `action_id`, `task` | `managed` | `managed-launch` with work and `launch_allowed` |
-| `managed-report` with `action_id`, `state` | `managed` | `managed-work` |
-| `managed-list` | `managed` | `managed-list` with this plugin's work |
+| `managed-register` with `action_id`, `task`, `details` | `managed` | `managed-launch` with work and `launch_allowed` |
+| `managed-report` with `action_id`, `state`, optional `details` | `managed` | `managed-work` |
+| `managed-list` with optional `after` | `managed` | `managed-list` page with this plugin's work and optional `next` |
 
 All return typed errors for invalid input or unavailable capabilities. Names use
 the same reversible quoting as CLI. The host supplies the authenticated plugin
@@ -228,7 +273,7 @@ After personally confirming external cleanup, an operator can record
 `plugin resolve NAME ACTION_ID --confirmed-cleanup`, then explicitly complete the
 task. Resolution never launches work or implicitly completes the task. Receipts
 and managed state must not be deleted to force a retry. Back up the database before
-upgrade; older binaries cannot read schema 5. Stop an old daemon before replacing
+upgrade; older binaries that do not support schema 6 cannot read it. Stop an old daemon before replacing
 its binary.
 
 Native timer recovery tests inject an external fixture clock through the same

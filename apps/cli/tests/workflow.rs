@@ -931,3 +931,11 @@ mod runtime_bootstrap;
 #[cfg(feature = "integration-test-hooks")]
 #[path = "support/fixture_plugin.rs"]
 mod fixture_plugin;
+
+#[cfg(feature = "integration-test-hooks")]
+#[path = "support/large_snapshot.rs"]
+mod large_snapshot;
+
+#[cfg(feature = "integration-test-hooks")]
+#[path = "support/plugin_queue.rs"]
+mod plugin_queue;

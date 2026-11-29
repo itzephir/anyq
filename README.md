@@ -192,8 +192,8 @@ Returning from wait, a caller crash, and elapsed time do not release slots. Afte
 Stopping or crashing the queue daemon also preserves ownership. The next queue
 command restarts a default owner; use explicit `daemon start` for a custom queue. Committed state is recovered. A lost mutation response is
 reported as an uncertain outcome and is never automatically replayed; inspect
-the named task before retrying. Hooks and execution plugins remain planned in
-the [plugin roadmap](docs/PLUGIN-ROADMAP.md).
+the named task before retrying. Explicitly enabled [execution plugins](docs/PLUGINS.md)
+use durable delivery and managed-work barriers for recovery.
 
 Ctrl+C before commit rolls back the current transaction; after commit it preserves the result. In a -twc chain, registration may already persist running; wait only observes it, then complete persists completed. -tswc may leave a stopped queued task. After exit 130, inspect task NAME: persisted running requires complete. The outcome table and native integration suite are in [INTERRUPTIONS.md](docs/INTERRUPTIONS.md).
 
@@ -242,7 +242,8 @@ Explicitly enable trusted local observers with `anyq plugin enable NAME`.
 Committed lifecycle events, durable acknowledgements, namespaced state/timers,
 replay-safe completion and managed cancellation are described in [PLUGINS.md](docs/PLUGINS.md).
 Run `python3 examples/plugins.py` after building anyq for an isolated public-protocol example.
-Timeout and shell remain separate planned stages of the [stacked roadmap](docs/PLUGIN-ROADMAP.md).
+The optional [timeout](docs/TIMEOUT.md) and [shell](docs/SHELL.md) plugins are implemented
+as independent native executables. The [roadmap](docs/PLUGIN-ROADMAP.md) records their delivery sequence.
 
 ### Optional timeout policy
 

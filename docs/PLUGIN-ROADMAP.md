@@ -16,7 +16,13 @@ obtained; it does not mean that a script has already started or succeeded.
 The CLI is English-only throughout all five stages, without translations or
 language selection. Website language support remains a separate concern.
 
-## Delivery order
+## Implemented delivery order
+
+All five stages are implemented and merged. The linked changes retain their
+planning and verification records; some are still awaiting spec synchronization
+and archival. Current operating instructions are in [DAEMON.md](DAEMON.md),
+[METADATA.md](METADATA.md), [PLUGINS.md](PLUGINS.md), [TIMEOUT.md](TIMEOUT.md)
+and [SHELL.md](SHELL.md).
 
 | Stage | OpenSpec change | Prerequisite | Independently reviewable result |
 | --- | --- | --- | --- |
@@ -26,13 +32,11 @@ language selection. Website language support remains a separate concern.
 | 4 | [add-timeout-plugin](../openspec/changes/add-timeout-plugin/proposal.md) | Stages 1–3 | Recoverable deadlines and completion requests |
 | 5 | [add-shell-plugin](../openspec/changes/add-shell-plugin/proposal.md) | Stages 1–4 | Managed commands/scripts and coordinated cancellation |
 
-The planning PR contains all five proposals, delta specifications, designs, and
-unchecked implementation tasks. Each implementation gets its own subsequent PR,
-in the order above. Implementation PRs must form a stack: each PR targets its
-immediate predecessor's branch. Retarget a successor after its predecessor merges,
-updating it without rewriting published history. Opening a PR does not authorize merging it. Completed behavior is
-synced into baseline specifications only after verification; unfinished stages
-remain changes. Changes are archived after their implementation is merged.
+The original planning PR introduced all five proposals before implementation.
+Separate implementation PRs then delivered the stages in the order above.
+Completed behavior is synced into baseline specifications only after verification;
+changes are archived after implementation and review. Opening a PR does not
+authorize merging it.
 
 ## Architectural direction
 
@@ -48,8 +52,9 @@ One daemon owns each canonical database path. Ordinary CLI queue commands ensure
 that owner is available, send bounded versioned messages, and preserve existing
 command forms, output and exit codes. Help/version/config remain independent of
 the database. Daemon start/status/stop are explicit lifecycle controls; automatic
-startup preserves the existing one-command workflow. OS login services and
-remote/network clients are outside this roadmap.
+startup preserves the existing one-command workflow. System login launch was
+added afterward; see [AUTOLAUNCH.md](AUTOLAUNCH.md). Remote/network clients remain
+outside this roadmap.
 
 Task/topic metadata is an arbitrary JSON-compatible object. Plugins own the
 meaning of their namespaces, such as `timeout` and `shell`. Topic and task metadata
@@ -71,9 +76,9 @@ caller behavior remain unchanged. The baseline statements that anyq never runs
 commands and needs no server are intentionally revised in their owning stages;
 they must not silently constrain the newly authorized behavior.
 
-## Proposed defaults
+## Implemented defaults
 
-These choices make the proposals concrete and are reviewable before implementation:
+The delivered stages use these defaults:
 
 - Daemons run locally under the invoking account, one per canonical database,
   and are discovered through a private endpoint. CLI disconnects do not stop them.

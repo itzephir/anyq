@@ -1,7 +1,9 @@
 use crate::{capabilities::capability, plugin_session::PluginSession};
 use anyq_plugin_api::{AcknowledgeRequest, PluginRegistration, TimerUpdate, validate_handshake};
 use anyq_plugin_dispatch::{Store, acknowledge};
-use anyq_plugin_wire::{HostFrame, PROTOCOL_VERSION, PluginFrame, TimerUpdateDto, encode};
+use anyq_plugin_wire::{
+    HostFrame, PROTOCOL_VERSION, PluginFrame, TimerUpdateDto, encode_host as encode,
+};
 use anyq_queue_api::{Error, GetTask, Result};
 
 pub(crate) fn handle_frame(

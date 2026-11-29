@@ -39,7 +39,7 @@ mod plugin_services;
 pub use plugin_services::PluginServices;
 
 mod timer_policy;
-pub use timer_policy::due_timers;
+pub use timer_policy::{due_timers, next_due_timer};
 
 mod installed_plugin;
 pub use installed_plugin::InstalledPlugin;

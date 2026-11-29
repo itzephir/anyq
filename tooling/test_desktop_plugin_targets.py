@@ -14,7 +14,7 @@ def handshake(path, name):
     frames = [
         {
             "type": "hello",
-            "version": 2,
+            "version": 3,
             "plugin": name,
             "max_frame_bytes": 16777216,
             "state": {"object": []},
@@ -30,7 +30,7 @@ def handshake(path, name):
         check=True,
     )
     hello = json.loads(result.stdout.splitlines()[0])
-    assert hello["type"] == "hello" and hello["version"] == 2, hello
+    assert hello["type"] == "hello" and hello["version"] == 3, hello
     assert "task.running" in hello["subscriptions"], hello
 
 
