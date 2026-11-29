@@ -2,7 +2,7 @@
 
 ## 1. GNOME fixture readiness
 
-- [x] 1.1 Wait for the compositor startup-complete marker and configure Alt+F4 explicitly; verify shell syntax and document the readiness contract and retained failure evidence in docs/DESKTOP-VERIFICATION.md.
+- [x] 1.1 Wait for the compositor startup-complete marker, configure Alt+F4 explicitly, and require two isolated Wayland sessions in CI; verify shell syntax and document the readiness contract and retained failure evidence in docs/DESKTOP-VERIFICATION.md.
 
 ## 2. Integration verification
 

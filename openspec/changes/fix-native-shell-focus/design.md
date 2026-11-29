@@ -16,7 +16,7 @@ In GNOME 46.2, [main.js](https://github.com/GNOME/gnome-shell/blob/46.2/js/ui/ma
 
 - Focus the outer nested stage as before, then poll its captured log for the startup-complete message with a bounded 30-second deadline. Send Escape and launch the application only afterwards. This also prevents the scenario's initial Escape or application mapping from interfering with startup animation. Waiting only for application focus is insufficient: focus was already present in the failing trace.
 - Set the close shortcut to Alt+F4 in the private GNOME configuration. Keep actual xdotool input and the application's visibility/exit assertions; do not call an application close hook or GNOME Eval.
-- Verify the unchanged complete CI matrix and run a second independent clean Wayland session. Test-tooling changes need no new product capability or screenshot baseline.
+- Run the Wayland job's full native scenario twice, with a fresh D-Bus/Xvfb session and mktemp runtime/configuration directories each time. Retain both reports in separate artifact subdirectories and stop on the first failure. This proves repeated startup without retrying a failed scenario. Verify the complete CI matrix; test-tooling changes need no new product capability or screenshot baseline.
 
 ## Risks / Trade-offs
 

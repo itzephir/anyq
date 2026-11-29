@@ -8,7 +8,7 @@ The main CI run failed in the GNOME Wayland shell scenario while waiting for the
 
 - Wait for GNOME's observable startup-complete message before dismissing the initial overview or launching the native test application.
 - Configure the fixture's native close shortcut explicitly, alongside its existing monitor/move shortcuts.
-- Verify the existing real native shell scenarios on all supported hosts and repeat the Wayland scenario from an independent clean session.
+- Verify the existing real native shell scenarios on all supported hosts and require two independent clean Wayland sessions in CI, retaining both reports.
 
 ## Capabilities
 
@@ -22,4 +22,4 @@ None. This change repairs test synchronization and does not change application b
 
 ## Impact
 
-Only native shell test tooling and its verification documentation change. Existing timeouts, native OS input, visibility/owner assertions and screenshot comparison remain the verification boundary.
+Only native shell test tooling, its CI invocation and verification documentation change. Existing timeouts, native OS input, visibility/owner assertions and screenshot comparison remain the verification boundary.

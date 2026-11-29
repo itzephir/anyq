@@ -212,7 +212,9 @@ before dismissing the initial overview or starting the client. The Wayland
 socket and D-Bus name become available earlier, while normal keybindings may
 still be disabled. Startup has a bounded deadline and retains `gnome-shell.log`
 on failure; actual native close input and application visibility/exit assertions
-remain required.
+remain required. CI requires two sequential clean sessions with separate D-Bus,
+Xvfb, runtime and configuration directories. Both must pass; the first failure
+stops the job. Their reports and logs are retained under `first/` and `second/`.
 
 The original adapter capability check was planned before feature work. It was
 completed late in PR #21 after features already existed. This is an explicit
