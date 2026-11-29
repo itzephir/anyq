@@ -15,6 +15,7 @@ export XDG_SESSION_TYPE=wayland
 dbus-update-activation-environment XDG_RUNTIME_DIR XDG_CONFIG_HOME DISPLAY XAUTHORITY
 gsettings set org.gnome.desktop.interface toolkit-accessibility true
 gsettings set org.gnome.shell disable-user-extensions false
+gsettings set org.gnome.desktop.wm.keybindings close "['<Alt>F4']"
 gsettings set org.gnome.desktop.wm.keybindings move-to-monitor-right "['<Super><Shift>Right']"
 gsettings set org.gnome.desktop.wm.keybindings move-to-monitor-left "['<Super><Shift>Left']"
 gsettings set org.gnome.desktop.wm.keybindings begin-move "['<Alt>F7']"
@@ -38,5 +39,17 @@ gdbus wait --session --timeout=30 org.gnome.Shell
 stage_ids=$(timeout 30 xdotool search --sync --onlyvisible --pid "$gnome_pid")
 mapfile -t stage_windows <<< "$stage_ids"
 xdotool windowfocus --sync "${stage_windows[0]}"
+# The socket and bus name precede startup-complete and normal keybindings.
+# Do not interrupt the startup overview animation with Escape or a new window.
+python - <<'PY'
+import time
+from pathlib import Path
+
+log = Path('desktop-shell-results/linux/gnome-shell.log')
+deadline = time.monotonic() + 30
+while 'GNOME Shell started at ' not in log.read_text(encoding='utf-8', errors='replace'):
+    assert time.monotonic() < deadline, 'GNOME did not finish startup; see gnome-shell.log'
+    time.sleep(0.05)
+PY
 xdotool key --clearmodifiers Escape
 python tooling/test_desktop_shell.py --cli target/debug/anyq --panel target/debug/anyq-panel --profile linux-gnome-wayland

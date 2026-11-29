@@ -206,6 +206,14 @@ report confirms two installation/removal cycles with one unchanged owner PID,
 queue fingerprint and preference/configuration hashes. Later commits still
 require their own current-head CI pass.
 
+The GNOME fixture explicitly configures Alt+F4 alongside its monitor/move
+shortcuts. It waits for the compositor's `GNOME Shell started at` message
+before dismissing the initial overview or starting the client. The Wayland
+socket and D-Bus name become available earlier, while normal keybindings may
+still be disabled. Startup has a bounded deadline and retains `gnome-shell.log`
+on failure; actual native close input and application visibility/exit assertions
+remain required.
+
 The original adapter capability check was planned before feature work. It was
 completed late in PR #21 after features already existed. This is an explicit
 sequencing deviation, not evidence that the original prerequisite happened
