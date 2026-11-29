@@ -246,14 +246,6 @@ fn bundled_shell_and_timeout_consume_snapshots_larger_than_one_frame() {
     let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 0);
     start(&queue, &path);
-    let (topics, _) = crate::large_snapshot::create_topics(&queue);
-    queue.call(&["topic", topics.last().unwrap(), "meta", "timeout", "10ms"]);
-    queue.call(&["plugin", "enable", "shell"]);
-    wait(|| {
-        serde_json::from_str::<Value>(&queue.call(&["plugin", "status", "shell"])).unwrap()["running"]
-            == true
-    });
-    enable(&queue);
     let metadata = queue.dir.path().join("shell-task.json");
     fs::write(
         &metadata,
@@ -263,18 +255,16 @@ fn bundled_shell_and_timeout_consume_snapshots_larger_than_one_frame() {
         .unwrap(),
     )
     .unwrap();
-    let mut arguments = vec![
-        "task",
-        "create",
-        "large",
-        "--metafile",
-        metadata.to_str().unwrap(),
-    ];
-    for name in &topics {
-        arguments.extend(["-t", name]);
-    }
+    let (topics, _) = crate::large_snapshot::prepare_task(&queue, "large", Some(&metadata));
+    queue.call(&["topic", topics.last().unwrap(), "meta", "timeout", "10ms"]);
+    queue.call(&["plugin", "enable", "shell"]);
+    wait(|| {
+        serde_json::from_str::<Value>(&queue.call(&["plugin", "status", "shell"])).unwrap()["running"]
+            == true
+    });
+    enable(&queue);
 
-    queue.call(&arguments);
+    queue.call(&["task", "start", "large"]);
     wait_for_file(&queue.dir.path().join("result.txt"), Some("done"));
     wait(|| status(&queue)["active_timers"] == 1 && status(&queue)["lag"] == 0);
     wait(|| {

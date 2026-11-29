@@ -38,6 +38,10 @@ executables; full cross-target/universal packaging remains part of CI.
   inconsistent/overlapping chunks, overruns, interruption, truncation and nesting.
 - Plugin test homes contain the exact Cargo-built first-party executables, so
   old packaged resources cannot replace the selected protocol or test-hook profile.
+- Large-snapshot fixtures link an explicitly stopped task before populating topic
+  metadata, then observe its real explicit admission. This preserves the complete
+  over-16-MiB running snapshot without writing a growing metadata snapshot for
+  each setup link or extending process deadlines.
 
 ## Remote verification
 

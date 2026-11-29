@@ -58,16 +58,12 @@ fn explicitly_enabled_consumers_start_at_future_watermark_and_retry_stable_event
 #[test]
 fn large_snapshots_replay_completely_and_do_not_block_subsequent_events() {
     let queue = crate::plugin_queue::new_queue();
-    let (topics, padding) = crate::large_snapshot::create_topics(&queue);
+    let (topics, padding) = crate::large_snapshot::prepare_task(&queue, "large", None);
     queue.topic("small");
     let log = queue.log("large-snapshots");
     enable(&queue, "observer", "snapshot-replay", &log);
-    let mut arguments = vec!["task", "create", "large"];
-    for name in &topics {
-        arguments.extend(["-t", name]);
-    }
 
-    queue.call(&arguments);
+    queue.call(&["task", "start", "large"]);
     wait_for_file(&log.with_extension("marker"), Some("crashed"));
     queue.call(&["topic", &topics[0], "meta", "padding", "changed"]);
     queue.task("later", &["small"]);

@@ -84,16 +84,19 @@ class ObserverProtocolTests(unittest.TestCase):
                 )
                 topics = [f"large{index}" for index in range(18)]
                 for topic in topics:
-                    call("topic", "create", topic, "--metafile", str(metadata))
+                    call("topic", "create", topic)
+                arguments = ["task", "create", "large", "--stop"]
+                for topic in topics:
+                    arguments.extend(["-t", topic])
+                call(*arguments)
+                for topic in topics:
+                    call("topic", topic, "metafile", str(metadata))
                 call("topic", "create", "small", "--capacity", "2")
                 install(root, sys.executable, ROOT / "examples/observer.py")
                 call("plugin", "enable", "observer")
                 wait(lambda: status()["running"])
 
-                arguments = ["task", "create", "large"]
-                for topic in topics:
-                    arguments.extend(["-t", topic])
-                call(*arguments)
+                call("task", "start", "large")
                 wait(lambda: observed() == 1)
                 call("task", "create", "later", "-t", "small")
                 wait(lambda: observed() == 2 and status()["lag"] == 0)
