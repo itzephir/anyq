@@ -6,4 +6,4 @@
 
 ## 2. Integration verification
 
-- [ ] 2.1 Run all mandatory repository checks, obtain a current-head CI pass with every native/screenshot profile, and verify a second independent clean Wayland session with retained artifacts.
+- [x] 2.1 Run all mandatory repository checks, obtain a current-head CI pass with every native/screenshot profile, and verify a second independent clean Wayland session with retained artifacts.
