@@ -44,6 +44,11 @@ timer remains pending and state explains why. Inspect managed actions with
 can use `plugin resolve WORKER ACTION --confirmed-cleanup`; this never guesses
 whether an external process has stopped.
 
+The host rotates through due timers in `(deadline, id)` order. A blocked timer
+that is saved again with its original deadline cannot prevent independent tasks
+from expiring. This traversal changes delivery order only; it never extends a
+deadline or releases the blocked task's ownership.
+
 For ordinary caller-managed work there is no managed receipt to cancel. Timeout
 releases queue ownership and **does not stop or claim to stop the caller's
 process**. Enable this policy only where that resource-release behavior is wanted.

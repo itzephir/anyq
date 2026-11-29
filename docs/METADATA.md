@@ -85,15 +85,16 @@ also permits at most 1,024 anchors and 1,024 alias references, with a 1 MiB
 anchor-storage budget. These bounds are checked before persistence and again
 when restoring transported values.
 
-SQLite stores checked JSON-object columns in schema 4. Schema 2 and 3 databases
+SQLite stores checked JSON-object columns in schema 6, retaining metadata introduced
+in schema 4. Schema 2/3/4/5 databases
 upgrade in one transaction, preserving canonical names, order, links, states and
-every running slot, with empty metadata for old entities. Opening a database
+every running slot, adding empty metadata only to schema-2/3 entities. Opening a database
 does not admit tasks. Incompatible schemas are rejected before changing journal
-mode or data. An older binary cannot open schema 4; rollback uses a pre-upgrade
+mode or data. A binary without schema-6 support cannot open it; rollback uses a pre-upgrade
 backup rather than a destructive downgrade.
 
-Stop each database's daemon before replacing the binary. Protocol version 2
-adds metadata and lossless native caller-directory context; incompatible peers
+Stop each database's daemon before replacing the binary. Current daemon protocol 8
+retains metadata and lossless native caller-directory context; incompatible peers
 are rejected. Metadata key patches reread and update the current object within
 one transaction, so independent concurrent keys survive without a lost update.
 

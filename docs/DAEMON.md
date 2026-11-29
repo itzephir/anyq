@@ -69,8 +69,9 @@ or a second lookup by pipe name; the listener ACL separately restricts callers.
 
 Do not concurrently use pre-daemon anyq binaries on the same database: those
 binaries do not participate in the owner lock. Stop the daemon before rolling
-back to an older compatible binary. Schema 4 includes metadata and atomic
-schema-2/3/4 upgrades, and never resets running ownership.
+back to an older compatible binary. Current schema 6 includes metadata, durable
+plugin/managed-work records and atomic schema-2/3/4/5 upgrades, and never resets
+running ownership.
 
 Before upgrading or replacing the executable, stop the daemon for each active
 database. Windows keeps the running executable in use, and a replacement CLI

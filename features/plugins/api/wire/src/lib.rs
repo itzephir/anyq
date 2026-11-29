@@ -27,5 +27,16 @@ pub use plugin_status_dto::PluginStatusDto;
 mod codec;
 pub use codec::{MAX_FRAME_BYTES, PROTOCOL_VERSION, decode, encode};
 
+mod host_chunk;
+
+mod encode_host;
+pub use encode_host::encode_host;
+
+mod host_decoder;
+pub use host_decoder::HostDecoder;
+
+#[cfg(test)]
+mod host_framing_tests;
+
 /// Public namespaced state representation, shared with queue metadata.
 pub use anyq_queue_wire::MetadataDto as StateDto;

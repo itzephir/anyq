@@ -1,7 +1,7 @@
 //! Native test executable, excluded from ordinary builds and release archives.
 use anyq_plugin_wire::{
-    CapabilityRequest, CapabilityResult, HostFrame, PluginFrame, TimerDto, TimerUpdateDto, decode,
-    encode,
+    CapabilityRequest, CapabilityResult, HostDecoder, HostFrame, PluginFrame, TimerDto,
+    TimerUpdateDto, encode,
 };
 use anyq_queue_api::{Metadata, MetadataValue};
 use std::{
@@ -41,10 +41,14 @@ fn main() {
     let log = PathBuf::from(&arguments[2]);
     let marker = log.with_extension("marker");
     let mut pending = None;
+    let mut decoder = HostDecoder::default();
 
     for line in io::stdin().lock().lines() {
         let frame = match line {
-            Ok(line) => decode::<HostFrame>(line.as_bytes()).unwrap(),
+            Ok(line) => match decoder.push(line.as_bytes()).unwrap() {
+                Some(frame) => frame,
+                None => continue,
+            },
             Err(_) => return,
         };
         match frame {
@@ -83,7 +87,11 @@ fn main() {
                 writeln!(
                     file,
                     "{}",
-                    serde_json::json!({"id":delivery_id,"task":event.task.as_ref().unwrap().name})
+                    serde_json::json!({
+                        "id":delivery_id,
+                        "task":event.task.as_ref().unwrap().name,
+                        "snapshot": if mode == "snapshot-replay" { Some(&event) } else { None },
+                    })
                 )
                 .unwrap();
                 if mode == "hang" {
@@ -96,7 +104,7 @@ fn main() {
                     io::stdout().flush().unwrap();
                     continue;
                 }
-                if mode == "crash-once" && !marker.exists() {
+                if matches!(mode.as_str(), "crash-once" | "snapshot-replay") && !marker.exists() {
                     fs::write(&marker, b"crashed").unwrap();
                     std::process::exit(42);
                 }

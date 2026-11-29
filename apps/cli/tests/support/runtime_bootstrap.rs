@@ -87,7 +87,7 @@ fn timeout(queue: &Queue) {
 
 #[test]
 fn runtime_bootstrap_recovers_overdue_timeout_without_any_queue_rpc() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 0);
     let first = owner(&queue, &path);
     timeout(&queue);
@@ -157,7 +157,7 @@ fn runtime_bootstrap_recovers_overdue_timeout_without_any_queue_rpc() {
 
 #[test]
 fn runtime_bootstrap_preserves_disabled_deadlines_and_does_not_launch_plugin() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 0);
     let first = owner(&queue, &path);
     timeout(&queue);
@@ -197,7 +197,7 @@ fn runtime_bootstrap_preserves_disabled_deadlines_and_does_not_launch_plugin() {
 
 #[test]
 fn runtime_bootstrap_retries_pending_delivery_with_original_id_without_queue_rpc() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 0);
     let first = owner(&queue, &path);
     queue.topic("cpu");
@@ -238,7 +238,7 @@ fn runtime_bootstrap_retries_pending_delivery_with_original_id_without_queue_rpc
 
 #[test]
 fn runtime_bootstrap_retains_uncertain_work_and_blocks_overdue_completion() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 0);
     let first = owner(&queue, &path);
     queue.topic("cpu");
@@ -305,7 +305,7 @@ fn runtime_bootstrap_retains_uncertain_work_and_blocks_overdue_completion() {
 #[test]
 fn runtime_bootstrap_keeps_owner_alive_without_creating_or_upgrading_database() {
     for version in [-4, -3, -2, -1, 0, 2, 3, 4, 5, 6, 99] {
-        let queue = Queue::new();
+        let queue = crate::plugin_queue::new_queue();
         let path = clock(&queue, 0);
         if version == -3 {
             fs::write(&queue.db, b"not a sqlite database").unwrap();

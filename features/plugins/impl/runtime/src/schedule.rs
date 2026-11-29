@@ -1,7 +1,7 @@
 use crate::{pending_delivery::PendingDelivery, plugin_session::PluginSession};
 use anyq_plugin_api::PluginRegistration;
 use anyq_plugin_dispatch::Store;
-use anyq_plugin_wire::{HostFrame, encode};
+use anyq_plugin_wire::{HostFrame, encode_host as encode};
 use anyq_queue_api::{ReadQueueEvents, Result};
 use std::time::Instant;
 
@@ -16,13 +16,17 @@ pub(crate) fn schedule(
         return Ok(());
     }
     let timer = store.transaction(|records| {
-        Ok(
-            anyq_plugin_api::due_timers(&records.timers(&plugin.name)?, now, plugin.enabled)
-                .into_iter()
-                .next(),
-        )
+        Ok(anyq_plugin_api::next_due_timer(
+            &records.timers(&plugin.name)?,
+            now,
+            plugin.enabled,
+            session
+                .last_timer
+                .as_ref()
+                .map(|(deadline, id)| (*deadline, id.as_str())),
+        ))
     })?;
-    let next = events.after(plugin.cursor, 32)?;
+    let next = events.after(plugin.cursor, 1)?;
     if let Some(timer) = timer
         .as_ref()
         .filter(|_| session.prefer_timer || next.is_empty())
@@ -80,6 +84,7 @@ fn send_timer(session: &mut PluginSession, timer: anyq_plugin_api::PluginTimer) 
         timer: timer.clone().into(),
     })?)?;
     session.prefer_timer = false;
+    session.last_timer = Some((timer.deadline, timer.id.clone()));
     session.pending = Some(PendingDelivery {
         id,
         sequence: None,

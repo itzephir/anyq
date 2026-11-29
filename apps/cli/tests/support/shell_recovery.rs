@@ -158,7 +158,7 @@ fn recovered_completion_retries_the_same_receipt_and_recognizes_a_manual_winner(
 
 #[test]
 fn recovered_autocomplete_retries_after_another_managed_worker_confirms_stopped() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let gate = queue.dir.path().join("completion-gate");
     let output = TestProcess::spawn(
         queue
@@ -230,7 +230,7 @@ fn recovered_autocomplete_retries_after_another_managed_worker_confirms_stopped(
 
 #[test]
 fn live_autocomplete_retires_after_manual_completion_wins() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let gate = queue.dir.path().join("live-completion-gate");
     let output = TestProcess::spawn(
         queue
@@ -317,7 +317,7 @@ fn sixteen_shell_tasks_finish_together_without_protocol_failure_or_lost_slots() 
         }
     }
 
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let release = ReleaseOnDrop(queue.dir.path().join("release-all"));
     queue.call(&["topic", "create", "cpu", "-c", "16"]);
     let owner = queue.call(&["daemon", "status"]);

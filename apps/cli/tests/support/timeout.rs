@@ -61,7 +61,7 @@ fn enable(queue: &Queue) {
 
 #[test]
 fn minimum_snapshot_deadline_survives_disable_edits_and_overdue_restart() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 1000);
     start(&queue, &path);
     queue.topic("cpu");
@@ -99,7 +99,7 @@ fn minimum_snapshot_deadline_survives_disable_edits_and_overdue_restart() {
 
 #[test]
 fn invalid_timeout_is_inspectable_and_does_not_block_other_tasks_or_force_queued_work() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 0);
     start(&queue, &path);
     queue.topic("cpu");
@@ -130,7 +130,7 @@ fn invalid_timeout_is_inspectable_and_does_not_block_other_tasks_or_force_queued
 
 #[test]
 fn manual_completion_and_expiry_have_one_completed_event_and_retire_timer() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 0);
     start(&queue, &path);
     queue.topic("cpu");
@@ -153,7 +153,7 @@ fn manual_completion_and_expiry_have_one_completed_event_and_retire_timer() {
 #[test]
 fn confirmed_worker_cancellation_allows_expiry_but_uncertain_worker_keeps_every_slot() {
     for mode in ["managed", "uncertain"] {
-        let queue = Queue::new();
+        let queue = crate::plugin_queue::new_queue();
         let path = clock(&queue, 0);
         start(&queue, &path);
         queue.topic("cpu");
@@ -193,8 +193,110 @@ fn confirmed_worker_cancellation_allows_expiry_but_uncertain_worker_keeps_every_
 }
 
 #[test]
+fn blocked_earliest_timer_does_not_starve_independent_overdue_tasks() {
+    let queue = crate::plugin_queue::new_queue();
+    let path = clock(&queue, 0);
+    start(&queue, &path);
+    queue.topic("cpu");
+    queue.topic("other");
+    enable(&queue);
+    queue.call(&[
+        "task",
+        "create",
+        "independent",
+        "-t",
+        "other",
+        "--meta",
+        "timeout",
+        "20ms",
+    ]);
+    wait(|| status(&queue)["active_timers"] == 1 && status(&queue)["lag"] == 0);
+    let log = queue.log("blocked-worker");
+    crate::fixture_plugin::enable(&queue, "worker", "uncertain", &log);
+    queue.call(&[
+        "task", "create", "blocked", "-t", "cpu", "--meta", "timeout", "10ms",
+    ]);
+    wait_for_file(&log.with_extension("marker"), Some("started"));
+    queue.task("blocked-next", &["cpu"]);
+    queue.task("independent-next", &["other"]);
+    wait(|| status(&queue)["active_timers"] == 2 && status(&queue)["lag"] == 0);
+
+    clock(&queue, 21);
+    wait_for_file(&log.with_extension("marker"), Some("uncertain"));
+    wait(|| queue.state("independent") == "completed");
+    wait(|| status(&queue)["active_timers"] == 1);
+
+    assert_eq!(queue.state("independent-next"), "running");
+    assert_eq!(queue.state("blocked"), "running");
+    assert_eq!(queue.state("blocked-next"), "queued");
+    assert_eq!(queue.usage("cpu"), 1);
+    let deadline: i64 = rusqlite::Connection::open(&queue.db)
+        .unwrap()
+        .query_row(
+            "SELECT deadline FROM plugin_timers WHERE plugin='timeout'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(deadline, 10);
+}
+
+#[test]
+fn bundled_shell_and_timeout_consume_snapshots_larger_than_one_frame() {
+    let queue = crate::plugin_queue::new_queue();
+    let path = clock(&queue, 0);
+    start(&queue, &path);
+    let (topics, _) = crate::large_snapshot::create_topics(&queue);
+    queue.call(&["topic", topics.last().unwrap(), "meta", "timeout", "10ms"]);
+    queue.call(&["plugin", "enable", "shell"]);
+    wait(|| {
+        serde_json::from_str::<Value>(&queue.call(&["plugin", "status", "shell"])).unwrap()["running"]
+            == true
+    });
+    enable(&queue);
+    let metadata = queue.dir.path().join("shell-task.json");
+    fs::write(
+        &metadata,
+        serde_json::to_vec(&serde_json::json!({
+            "shell": {"sh": ["echo done > result.txt"], "cwd": queue.dir.path()},
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut arguments = vec![
+        "task",
+        "create",
+        "large",
+        "--metafile",
+        metadata.to_str().unwrap(),
+    ];
+    for name in &topics {
+        arguments.extend(["-t", name]);
+    }
+
+    queue.call(&arguments);
+    wait_for_file(&queue.dir.path().join("result.txt"), Some("done"));
+    wait(|| status(&queue)["active_timers"] == 1 && status(&queue)["lag"] == 0);
+    wait(|| {
+        let work: Vec<Value> =
+            serde_json::from_str(&queue.call(&["plugin", "inspect", "shell"])).unwrap();
+        work.len() == 1 && work[0]["state"] == "stopped"
+    });
+    clock(&queue, 11);
+    wait(|| queue.state("large") == "completed");
+    wait(|| status(&queue)["active_timers"] == 0 && status(&queue)["lag"] == 0);
+
+    assert_eq!(status(&queue)["failures"], 0);
+    let shell: Value = serde_json::from_str(&queue.call(&["plugin", "status", "shell"])).unwrap();
+    assert_eq!(shell["failures"], 0);
+    for topic in topics {
+        assert_eq!(queue.usage(&topic), 0);
+    }
+}
+
+#[test]
 fn disabled_plugin_does_not_apply_to_preexisting_running_events() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let path = clock(&queue, 0);
     start(&queue, &path);
     queue.topic("cpu");

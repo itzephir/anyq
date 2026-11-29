@@ -1,5 +1,8 @@
 pub mod support;
 
+#[path = "support/plugin_queue.rs"]
+mod plugin_queue;
+
 #[path = "support/daemon_protocol.rs"]
 pub mod daemon_protocol;
 
@@ -36,7 +39,7 @@ fn file(queue: &Queue, name: &str, value: Value) -> std::path::PathBuf {
 
 #[test]
 fn globally_enabled_standalone_shell_executes_equal_names_in_independent_queues_once() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.call(&["plugin", "list"]);
     assert!(!queue.db.exists());
     let second = queue.dir.path().join("second.db");
@@ -117,7 +120,7 @@ fn globally_enabled_standalone_shell_executes_equal_names_in_independent_queues_
 
 #[test]
 fn global_disable_and_restart_preserve_each_queues_original_timeout_and_state() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let second = queue.dir.path().join("second.db");
     let stopped = queue.dir.path().join("stopped.db");
     call(&queue, &stopped, &["plugin", "enable", "timeout"]);
@@ -177,7 +180,7 @@ fn global_disable_and_restart_preserve_each_queues_original_timeout_and_state() 
 
 #[test]
 fn standalone_timeout_completes_a_metadata_deadline_after_admission() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.call(&["plugin", "enable", "timeout"]);
     queue.topic("cpu");
     wait(|| status(&queue, &queue.db, "timeout")["running"] == true);
@@ -208,7 +211,7 @@ fn legacy_wire_enablement_cannot_bypass_the_common_catalog() {
     use anyq_daemon_api::{QueueRequest, QueueResponse};
     use daemon_protocol::{open, request};
 
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.call(&["daemon", "start"]);
     let endpoint = anyq_daemon_transport::Endpoint::resolve(&queue.db).unwrap();
     let stream = open(&endpoint);
@@ -242,7 +245,7 @@ fn legacy_wire_enablement_cannot_bypass_the_common_catalog() {
 
 #[test]
 fn invalid_catalog_and_unavailable_binary_stop_only_plugins_and_preserve_each_timer() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let second = queue.dir.path().join("second.db");
     queue.call(&["plugin", "enable", "timeout"]);
     let mut owners = Vec::new();

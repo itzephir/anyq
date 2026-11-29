@@ -4,7 +4,9 @@ use crate::{
 };
 use anyq_plugin_api::{PluginRegistration, retry_delay};
 use anyq_plugin_dispatch::Store;
-use anyq_plugin_wire::{HostFrame, MAX_FRAME_BYTES, PROTOCOL_VERSION, PluginFrame, decode, encode};
+use anyq_plugin_wire::{
+    HostFrame, MAX_FRAME_BYTES, PROTOCOL_VERSION, PluginFrame, decode, encode_host as encode,
+};
 use anyq_queue_api::*;
 use std::{
     collections::BTreeMap,
@@ -189,6 +191,7 @@ impl<S: Store> Host<S> {
                             process,
                             handshake: false,
                             prefer_timer: true,
+                            last_timer: None,
                             started_at: Instant::now(),
                             pending: None,
                             cancellation_cursor: 0,

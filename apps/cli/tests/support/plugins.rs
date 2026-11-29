@@ -30,7 +30,7 @@ fn wait(mut condition: impl FnMut() -> bool) {
 #[test]
 fn explicitly_enabled_consumers_start_at_future_watermark_and_retry_stable_event_ids_independently()
 {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     queue.task("old", &["cpu"]);
     let good = queue.log("good");
@@ -56,8 +56,54 @@ fn explicitly_enabled_consumers_start_at_future_watermark_and_retry_stable_event
 }
 
 #[test]
+fn large_snapshots_replay_completely_and_do_not_block_subsequent_events() {
+    let queue = crate::plugin_queue::new_queue();
+    let (topics, padding) = crate::large_snapshot::create_topics(&queue);
+    queue.topic("small");
+    let log = queue.log("large-snapshots");
+    enable(&queue, "observer", "snapshot-replay", &log);
+    let mut arguments = vec!["task", "create", "large"];
+    for name in &topics {
+        arguments.extend(["-t", name]);
+    }
+
+    queue.call(&arguments);
+    wait_for_file(&log.with_extension("marker"), Some("crashed"));
+    queue.call(&["topic", &topics[0], "meta", "padding", "changed"]);
+    queue.task("later", &["small"]);
+    wait(|| status(&queue, "observer")["lag"] == 0);
+
+    let deliveries = fs::read_to_string(&log)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(deliveries.len(), 3);
+    assert_eq!(deliveries[0], deliveries[1]);
+    assert_eq!(deliveries[2]["task"], "later");
+    assert_ne!(deliveries[0]["id"], deliveries[2]["id"]);
+    let snapshot = &deliveries[0]["snapshot"];
+    assert!(serde_json::to_vec(snapshot).unwrap().len() > anyq_plugin_wire::MAX_FRAME_BYTES);
+    let event: anyq_queue_wire::EventDto = serde_json::from_value(snapshot.clone()).unwrap();
+    assert_eq!(event.kind, "task.running");
+    assert_eq!(event.task.as_ref().unwrap().name, "large");
+    assert_eq!(event.topics.len(), topics.len());
+    for topic in event.topics {
+        let metadata: anyq_queue_api::Metadata = topic.metadata.try_into().unwrap();
+        assert!(topics.contains(&topic.name));
+        assert_eq!(
+            metadata.get(Some("padding")).unwrap(),
+            &anyq_queue_api::MetadataValue::String(padding.clone())
+        );
+    }
+    assert_eq!(status(&queue, "observer")["failures"], 0);
+    assert_eq!(queue.state("large"), "running");
+    assert_eq!(queue.state("later"), "running");
+}
+
+#[test]
 fn lost_completion_response_replays_durable_result_without_duplicate_events() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     let log = queue.log("complete");
     enable(&queue, "complete", "complete-lost", &log);
@@ -74,7 +120,7 @@ fn lost_completion_response_replays_durable_result_without_duplicate_events() {
 
 #[test]
 fn manual_completion_cancels_managed_worker_before_admitting_successor() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     let log = queue.log("managed");
     enable(&queue, "managed", "managed", &log);
@@ -94,7 +140,7 @@ fn manual_completion_cancels_managed_worker_before_admitting_successor() {
 
 #[test]
 fn uncertain_worker_retains_slots_and_requires_explicit_confirmed_cleanup() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     let log = queue.log("uncertain");
     enable(&queue, "uncertain", "uncertain", &log);
@@ -124,7 +170,7 @@ fn uncertain_worker_retains_slots_and_requires_explicit_confirmed_cleanup() {
 
 #[test]
 fn timer_ack_state_and_original_deadline_survive_disabled_daemon_restart() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     let clock = queue.dir.path().join("clock.txt");
     fs::write(&clock, "0").unwrap();
     start_with_clock(&queue, &clock);
@@ -167,7 +213,7 @@ fn timer_ack_state_and_original_deadline_survive_disabled_daemon_restart() {
 
 #[test]
 fn incompatible_hanging_and_flooding_plugins_are_visible_without_blocking_queue_clients() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     for mode in ["incompatible", "no-handshake", "flood", "bad-state"] {
         enable(&queue, mode, mode, &queue.log(mode));
@@ -193,7 +239,7 @@ fn incompatible_hanging_and_flooding_plugins_are_visible_without_blocking_queue_
 
 #[test]
 fn failed_disable_cancellation_remains_inspectable_and_preserves_all_slots() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     let log = queue.log("disable-uncertain");
     enable(&queue, "worker", "uncertain", &log);
@@ -214,7 +260,7 @@ fn failed_disable_cancellation_remains_inspectable_and_preserves_all_slots() {
 
 #[test]
 fn daemon_stop_waits_for_managed_drain_before_an_immediate_restart() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     let log = queue.log("stop-and-restart");
     enable(&queue, "worker", "uncertain", &log);
@@ -252,7 +298,7 @@ fn start_with_clock(queue: &Queue, clock: &Path) {
 
 #[test]
 fn slow_managed_cancellation_is_not_flooded_or_killed_before_confirmed_stop() {
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     let log = queue.log("slow-worker");
     enable(&queue, "slow", "managed-slow", &log);
@@ -280,7 +326,7 @@ fn global_reenable_waits_for_the_previous_instance_to_finish_managed_cancellatio
         }
     }
 
-    let queue = Queue::new();
+    let queue = crate::plugin_queue::new_queue();
     queue.topic("cpu");
     queue.topic("other");
     let log = queue.log("reenable");

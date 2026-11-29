@@ -54,7 +54,10 @@ async fn write_frames(
     outgoing: &mut Receiver<Vec<u8>>,
 ) -> Result<()> {
     while let Some(frame) = outgoing.recv().await {
-        if frame.len() > MAX_FRAME {
+        if frame
+            .split(|byte| *byte == b'\n')
+            .any(|line| line.len() > MAX_FRAME)
+        {
             return Err(Error::Invalid("plugin frame limit exceeded".into()));
         }
         stdin

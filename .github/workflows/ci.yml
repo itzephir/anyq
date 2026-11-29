@@ -101,6 +101,8 @@ jobs:
         run: python tooling/test_autolaunch.py --cli target/debug/anyq --empty-xdg-config-home
       - name: Plugin virtual environment integration tests
         run: python tooling/test_plugin_environment.py --cli target/debug/anyq${{ runner.os == 'Windows' && '.exe' || '' }}
+      - name: Python observer large-message integration tests
+        run: python -m unittest discover -s tooling -p observer_protocol_test.py
       - run: python examples/demo.py
       - run: python examples/metadata.py
       - run: python examples/plugins.py

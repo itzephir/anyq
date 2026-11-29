@@ -1,7 +1,7 @@
 use anyq_queue_api::{Error, Result};
 use serde::{Serialize, de::DeserializeOwned};
 
-pub const PROTOCOL_VERSION: u32 = 2;
+pub const PROTOCOL_VERSION: u32 = 3;
 pub const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 
 pub fn encode<T: Serialize>(frame: &T) -> Result<Vec<u8>> {
@@ -18,6 +18,10 @@ pub fn decode<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
     if bytes.len() > MAX_FRAME_BYTES {
         return Err(Error::Invalid("plugin frame limit exceeded".into()));
     }
+    decode_json(bytes)
+}
+
+pub(crate) fn decode_json<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
     let (mut depth, mut string, mut escaped) = (0_u16, false, false);
     for byte in bytes {
         if string {
