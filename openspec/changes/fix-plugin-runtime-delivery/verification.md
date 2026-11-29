@@ -41,6 +41,15 @@ executables; full cross-target/universal packaging remains part of CI.
 
 ## Remote verification
 
-Current-head Linux/macOS/Windows CI, distribution, desktop packaging and native
-screenshot verification are pending. Baseline spec synchronization waits for these
-checks. Package versions are unchanged; no release is part of this change.
+Implementation commit `046cb84e7769fe2e1f58d06598d300251c9d894d` passed the required
+`CI passed` gate in [CI run 46317224410](https://github.com/itzephir/anyq/actions/runs/46317224410).
+The run verified Linux/macOS/Windows integration and native Ctrl+C, all five CLI
+distribution targets, desktop packages on Linux/macOS ARM64/macOS Intel/Windows,
+native shell hosts including X11/Wayland, native screenshot comparisons on all
+three operating systems, and cross-target/universal plugin handshakes. Existing
+PNG goldens passed without changes. Baseline specifications were synchronized
+only after these checks passed.
+
+The follow-up spec synchronization changes documentation only. Current checks
+for subsequent commits are linked from [PR #25](https://github.com/itzephir/anyq/pull/25).
+Package versions are unchanged; no release is part of this change.

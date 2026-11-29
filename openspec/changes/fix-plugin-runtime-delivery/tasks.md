@@ -13,9 +13,9 @@
 ## 3. Integrated verification
 
 - [x] 3.1 Run every mandatory local repository check without weakening validation and record exact outcomes.
-- [ ] 3.2 Open a focused PR and verify current-head native integration, interruption, distribution and desktop CI on Linux/macOS/Windows; preserve package versions and publish no release.
+- [x] 3.2 Open a focused PR and verify current-head native integration, interruption, distribution and desktop CI on Linux/macOS/Windows; preserve package versions and publish no release.
 
 ## Workflow follow-up
 
-- Synchronize verified spec deltas only after the required checks pass; archive after review and merge.
+- Baseline specs are synchronized after the required checks passed; archive after review and merge.
 - Do not merge or publish a release without a separate user instruction.
