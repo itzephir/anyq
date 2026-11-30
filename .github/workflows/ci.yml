@@ -37,6 +37,8 @@ jobs:
       - run: python -m ruff check .
       - run: python -m ruff format --check .
       - run: npm ci --ignore-scripts
+      - run: npm run brand:check
+      - run: python -m unittest discover -s tooling -p brand_assets_test.py
       - run: npm run spec:check
       - run: python tooling/check_architecture.py
       - run: cargo run --locked -p anyq-architecture-lint

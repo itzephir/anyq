@@ -1,5 +1,8 @@
 # Desktop queue panel
 
+The panel, application icon and native tray share the logo maintained in
+[branding/](../branding/README.md), also used by the website and favicon.
+
 The optional `anyq-panel` application observes one existing local queue through
 its daemon. It provides topics, current tasks, occupied/free slots, full task
 memberships, and saved start preferences. Running means that slots are owned;

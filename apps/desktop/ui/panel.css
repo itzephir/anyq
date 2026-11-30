@@ -256,12 +256,8 @@ code {
 .brand-mark {
   width: 28px;
   height: 28px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--accent);
-  background: var(--panel);
+  display: block;
+  flex: none;
 }
 .brand strong {
   font-size: 20px;

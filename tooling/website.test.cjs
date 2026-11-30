@@ -8,6 +8,21 @@ const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "website/index.html"), "utf8");
 const source = fs.readFileSync(path.join(root, "website/site.js"), "utf8");
 
+test("header and favicon load the shared product mark without duplicate labels", () => {
+  const home = html.match(/<a\s+class="brand"[\s\S]*?<\/a\s*>/)[0];
+  const image = home.match(/<img[^>]+>/)[0];
+  const favicon = html.match(/<link rel="icon"[^>]+>/)[0];
+
+  assert.match(image, /src="favicon.svg"/);
+  assert.match(image, /alt=""/);
+  assert.match(home, /aria-label="anyq — home"/);
+  assert.match(favicon, /href="favicon.svg"/);
+  assert.deepEqual(
+    fs.readFileSync(path.join(root, "website/favicon.svg")),
+    fs.readFileSync(path.join(root, "branding/anyq.svg")),
+  );
+});
+
 // Run the shipped script against its real HTML bindings with browser IO isolated.
 function openPage({
   url = "https://anyq.example/",

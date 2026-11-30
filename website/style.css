@@ -108,8 +108,9 @@ code {
   font-weight: 500;
   letter-spacing: -1px;
 }
-.brand svg {
-  color: var(--accent);
+.brand img {
+  display: block;
+  flex: none;
 }
 nav {
   display: flex;
@@ -577,8 +578,9 @@ pre {
     font-size: 24px;
     gap: 8px;
   }
-  .brand svg {
+  .brand img {
     width: 24px;
+    height: 24px;
   }
   nav {
     gap: 16px;
