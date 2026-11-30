@@ -10,6 +10,7 @@ across these surfaces and prevent future drift.
 
 - Keep the existing three-bar queue mark and its neutral tile and muted blue colors.
 - Generate website, favicon, panel, native application and tray assets from one SVG.
+- Provide light and dark palettes with the same geometry, including the macOS application icon's system appearance variants.
 - Replace the unrelated arrow mark inside both desktop surfaces.
 - Check generated assets and review updated native screenshot goldens on all three operating systems.
 

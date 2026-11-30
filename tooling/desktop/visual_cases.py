@@ -136,7 +136,7 @@ def run(cli, panel, output, goldens, configuration, mode):
                     if not case["settings"]:
                         driver.wait(
                             "const logo=document.querySelector('img.brand-mark');"
-                            "return Boolean(logo && logo.getAttribute('src')==='assets/anyq.svg'"
+                            f"return Boolean(logo && logo.getAttribute('src')==='assets/anyq-{case['theme']}.svg'"
                             " && logo.alt==='' && logo.complete && logo.naturalWidth>0);",
                             "compact" if case["surface"] == "compact" else "main",
                         )

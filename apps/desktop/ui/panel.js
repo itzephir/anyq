@@ -42,6 +42,8 @@ let strings = en;
 
 const icon = (name) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.queue}</svg>`;
+const brand = () =>
+  `<img class="brand-mark" src="assets/anyq-${document.documentElement.dataset.theme}.svg" width="28" height="28" alt="" aria-hidden="true">`;
 const escape = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
@@ -120,7 +122,7 @@ function mainWindow() {
         { hour: "2-digit", minute: "2-digit" },
       )
     : "—";
-  return `<main class="workspace"><aside class="sidebar"><div class="brand"><img class="brand-mark" src="assets/anyq.svg" width="28" height="28" alt="" aria-hidden="true"><strong>anyq</strong><span class="small muted">${strings.topics} · ${state.snapshot ? topics.length : "—"}</span></div>
+  return `<main class="workspace"><aside class="sidebar"><div class="brand">${brand()}<strong>anyq</strong><span class="small muted">${strings.topics} · ${state.snapshot ? topics.length : "—"}</span></div>
     <div class="side-label row"><h2>${strings.topics}</h2></div><div class="search-wrap"><input type="search" id="topic-search" placeholder="${strings.searchTopics}" aria-label="${strings.searchTopics}" value="${escape(topicFilter)}"></div>
     <div class="topic-list" role="group" aria-label="${strings.topics}">${matches.map(({ topic, index }) => topicButton(topic, index)).join("") || `<p class="muted small" style="padding:12px">${state.snapshot ? (topics.length ? strings.noMatches : strings.emptyTopics) : strings[state.status] || strings.error}</p>`}</div></aside>
     <section class="content">${topic ? topicContent(topic) : `<div class="row"><span class="spacer"></span>${iconButton("refresh", "refresh", strings.refresh)}${iconButton("settings", "settings", strings.settings)}</div>${empty(state.status === "error" ? strings.error : state.status === "loading" ? strings.loading : strings.emptyTopics, state.status === "error" ? strings[state.error_kind] || strings.errorHelp : strings.emptyTopicsHelp)}`}</section>
@@ -129,7 +131,7 @@ function mainWindow() {
 
 function compactWindow() {
   const snapshot = state.snapshot;
-  return `<main class="compact"><header class="compact-header row"><img class="brand-mark" src="assets/anyq.svg" width="28" height="28" alt="" aria-hidden="true"><strong>anyq</strong><span class="spacer"></span>${status()}</header>${banner()}
+  return `<main class="compact"><header class="compact-header row">${brand()}<strong>anyq</strong><span class="spacer"></span>${status()}</header>${banner()}
     ${
       snapshot
         ? `<div class="compact-counts"><span><strong>${snapshot.running}</strong>${strings.running}</span><span><strong>${snapshot.queued}</strong>${strings.queued}</span></div><div class="compact-topics">${

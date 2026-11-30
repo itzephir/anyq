@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("brand_assets.py")
@@ -32,6 +33,19 @@ class BrandAssetsTest(unittest.TestCase):
             generated = run()
             self.assertEqual(generated.returncode, 0, generated.stderr)
             original = snapshot()
+            shapes = []
+            for theme in ("light", "dark"):
+                variant = ET.fromstring(
+                    original[Path(f"website/assets/anyq-{theme}.svg")]
+                )
+                for element in variant.iter():
+                    element.attrib.pop("fill", None)
+                shapes.append(ET.tostring(variant))
+            self.assertEqual(*shapes)
+            self.assertNotEqual(
+                original[Path("website/assets/anyq-light.svg")],
+                original[Path("website/assets/anyq-dark.svg")],
+            )
             verified = run("--check")
             self.assertEqual(verified.returncode, 0, verified.stderr)
 

@@ -1,6 +1,8 @@
 """Generate or verify every shipped anyq logo from the maintained SVG."""
 
 import argparse
+import copy
+import json
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -35,15 +37,48 @@ def canonical_icns(data):
     return data[:8] + b"".join(sorted(chunks, key=lambda chunk: chunk[:4]))
 
 
+def svg_bytes(element):
+    return ET.tostring(element) + b"\n"
+
+
+def composer_color(value):
+    channels = [int(value[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+    return {"solid": "srgb:" + ",".join(f"{part:.5f}" for part in [*channels, 1])}
+
+
 def generate(directory):
-    source = SOURCE.read_bytes()
-    assets = {
-        "website/favicon.svg": source,
-        "apps/desktop/icon.svg": source,
-        "apps/desktop/ui/assets/anyq.svg": source,
-    }
+    ET.register_namespace("", "http://www.w3.org/2000/svg")
+    original = ET.fromstring(SOURCE.read_bytes())
+    variants, palettes = {}, {}
+    for theme in ("light", "dark"):
+        variant = copy.deepcopy(original)
+        palette = {}
+        for element in variant.iter():
+            light = element.attrib.pop("data-light-fill", None)
+            if light is not None:
+                if theme == "light":
+                    element.set("fill", light)
+                palette[element.get("id")] = element.get("fill")
+        variants[theme] = variant
+        palettes[theme] = palette
+
+    assets = {}
+    for theme, variant in variants.items():
+        for directory_name in ("website/assets", "apps/desktop/ui/assets"):
+            assets[f"{directory_name}/anyq-{theme}.svg"] = svg_bytes(variant)
+    adaptive = copy.deepcopy(variants["dark"])
+    style = ET.SubElement(adaptive, "{http://www.w3.org/2000/svg}style")
+    style.text = (
+        "@media(prefers-color-scheme:light){"
+        + "".join(f"#{key}{{fill:{value}}}" for key, value in palettes["light"].items())
+        + "}"
+    )
+    assets["website/favicon.svg"] = svg_bytes(adaptive)
+    assets["apps/desktop/icon.svg"] = svg_bytes(variants["light"])
+    light_source = directory / "light.svg"
+    light_source.write_bytes(assets["apps/desktop/icon.svg"])
     native = directory / "native"
-    rasterize(SOURCE, native)
+    rasterize(light_source, native)
     for path in native.iterdir():
         if path.is_file():
             content = path.read_bytes()
@@ -52,11 +87,10 @@ def generate(directory):
             assets[f"apps/desktop/icons/{path.name}"] = content
 
     tray = directory / "tray"
-    rasterize(SOURCE, tray, 24)
+    rasterize(light_source, tray, 24)
     assets["apps/desktop/icons/tray/24x24.png"] = (tray / "24x24.png").read_bytes()
 
-    ET.register_namespace("", "http://www.w3.org/2000/svg")
-    template = ET.fromstring(source)
+    template = copy.deepcopy(variants["dark"])
     tile = template.find("{http://www.w3.org/2000/svg}rect[@id='tile']")
     mark = template.find("{http://www.w3.org/2000/svg}g[@id='mark']")
     if tile is None or mark is None:
@@ -64,12 +98,48 @@ def generate(directory):
     template.remove(tile)
     mark.set("fill", "#000000")
     monochrome = directory / "template.svg"
-    monochrome.write_bytes(ET.tostring(template) + b"\n")
+    monochrome.write_bytes(svg_bytes(template))
     assets["apps/desktop/tray.svg"] = monochrome.read_bytes()
     rasterize(monochrome, directory / "template", 24)
     assets["apps/desktop/icons/tray/24x24-template.png"] = (
         directory / "template/24x24.png"
     ).read_bytes()
+
+    # The system chooses native app-icon appearances independently of the
+    # panel's saved theme. Icon Composer keeps that choice available in Finder.
+    rasterize(monochrome, directory / "composer", 1024)
+    assets["apps/desktop/icons/anyq.icon/Assets/mark.png"] = (
+        directory / "composer/1024x1024.png"
+    ).read_bytes()
+
+    def specializations(key):
+        return [
+            {"value": composer_color(palettes["light"][key])},
+            {"appearance": "dark", "value": composer_color(palettes["dark"][key])},
+        ]
+
+    composer = {
+        "fill-specializations": specializations("tile"),
+        "groups": [
+            {
+                "layers": [
+                    {
+                        "name": "Queue",
+                        "image-name": "mark.png",
+                        "fill-specializations": specializations("mark"),
+                        "glass": False,
+                    }
+                ],
+                "shadow": {"kind": "neutral", "opacity": 0},
+                "specular": False,
+                "translucency": {"enabled": False, "value": 0},
+            }
+        ],
+        "supported-platforms": {"squares": ["macOS"]},
+    }
+    assets["apps/desktop/icons/anyq.icon/icon.json"] = (
+        json.dumps(composer, indent=2) + "\n"
+    ).encode()
     return assets
 
 

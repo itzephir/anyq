@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect id="tile" width="32" height="32" rx="7" fill="#1b1d20"/>
+  <rect id="tile" width="32" height="32" rx="7" fill="#1b1d20" />
   <g id="mark" fill="#adbed0">
-    <rect x="6" y="6" width="20" height="5" rx="1.5"/>
-    <rect x="6" y="14" width="14" height="5" rx="1.5" opacity=".65"/>
-    <rect x="6" y="22" width="8" height="5" rx="1.5" opacity=".35"/>
+    <rect x="6" y="6" width="20" height="5" rx="1.5" />
+    <rect x="6" y="14" width="14" height="5" rx="1.5" opacity=".65" />
+    <rect x="6" y="22" width="8" height="5" rx="1.5" opacity=".35" />
   </g>
-</svg>
+<style>@media(prefers-color-scheme:light){#tile{fill:#fafbfc}#mark{fill:#486987}}</style></svg>

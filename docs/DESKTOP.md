@@ -2,6 +2,10 @@
 
 The panel, application icon and native tray share the logo maintained in
 [branding/](../branding/README.md), also used by the website and favicon.
+Both panel surfaces select its light/dark palette from their resolved theme.
+macOS 26+ independently selects its application-icon appearance from the signed
+Icon Composer catalog; older systems use the light ICNS fallback. Packaging
+on macOS requires Xcode 26+ and verifies the catalog alongside the code signature.
 
 The optional `anyq-panel` application observes one existing local queue through
 its daemon. It provides topics, current tasks, occupied/free slots, full task

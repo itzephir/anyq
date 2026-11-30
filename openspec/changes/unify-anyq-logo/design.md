@@ -16,12 +16,22 @@ lifecycle; changing the approved personal-project design foundation.
 
 ## Decisions
 
-- Maintain `branding/anyq.svg`, preserving the current favicon/application tile.
-  Use that exact asset for the website header/favicon and panel images. This
-  avoids separate manually drawn or CSS-styled copies of the mark.
+- Maintain `branding/anyq.svg` for geometry and both palettes. Its light palette
+  uses the approved light background/accent; the dark palette preserves the
+  current favicon/application colors. Generate explicit theme variants so an
+  application override takes precedence over the system's media query.
+- The website updates its header image and favicon together after theme
+  resolution and switching. Its default SVG favicon supports system media
+  queries when JavaScript is unavailable. Both panel surfaces resolve the image
+  path from the same resolved theme already used for their CSS.
 - Generate platform icon formats with the pinned Tauri CLI. Generate a transparent
   monochrome tray derivative for macOS; use the tiled mark on other native trays.
   A full tile in a macOS template would become an opaque block.
+- Generate an Icon Composer package with light/dark background and foreground
+  specializations from those same palettes. Tauri compiles it into `Assets.car`
+  and retains the light ICNS fallback. macOS packaging requires Xcode 26+ and
+  verifies the signed catalog's appearance variants instead of silently shipping
+  a fallback-only package. Other platform packages retain their standard icon formats.
 - Provide explicit generate and check commands. Check compares temporary generated
   files with tracked derivatives and never accepts changes. CI runs check using
   the existing Node and pinned Tauri tooling.
@@ -40,6 +50,6 @@ lifecycle; changing the approved personal-project design foundation.
 
 ## Migration Plan
 
-Generate and commit assets, review native golden changes, require current CI,
-then update the local application. The PR's website preview uses the normal
+Generate assets and update the local preview, review native golden changes and
+require current CI before release. The PR's website preview uses the normal
 delivery workflow; production follows an explicitly authorized merge.

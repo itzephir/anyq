@@ -2,8 +2,9 @@
 
 ## 1. Shared identity
 
-- [x] 1.1 Add the canonical SVG, explicit asset generation/check commands and documentation; verify missing/stale derivatives fail without writes and regeneration is repeatable.
+- [x] 1.1 Add the canonical SVG with both palettes, explicit asset generation/check commands and documentation; verify missing/stale derivatives fail without writes and regeneration is repeatable.
 - [ ] 1.2 Use the generated mark in the website, favicon, both panel surfaces and native application/tray icons; verify website and native boundary checks load the mark successfully.
+- [ ] 1.3 Match website/favicon and panel icons to the resolved theme, package native macOS light/dark appearances and verify theme switching and both catalog renditions at their real boundaries.
 
 ## 2. Native visual acceptance
 
@@ -12,7 +13,7 @@
 
 ## 3. Installed preview
 
-- [ ] 3.1 Build and replace the locally installed panel, verify the signed icon/resources match the source and launch the updated application without changing queue ownership.
+- [ ] 3.1 Build and replace the locally installed panel with both appearances, verify the signed icon/resources match the source and launch the updated application without changing queue ownership.
 
 ## Workflow follow-up
 

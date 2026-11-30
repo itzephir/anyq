@@ -112,6 +112,12 @@
   const themeButton = document.querySelector("#theme");
   const languageButton = document.querySelector("#language");
   const message = (key) => translations[language][key];
+  const updateBrand = () => {
+    const theme = document.documentElement.dataset.theme;
+    const asset = `assets/anyq-${theme}.svg`;
+    document.querySelector("#brand-logo").setAttribute("src", asset);
+    document.querySelector("#favicon").setAttribute("href", asset);
+  };
   const updateThemeLabel = () =>
     themeButton.setAttribute(
       "aria-label",
@@ -149,6 +155,7 @@
     );
   };
 
+  updateBrand();
   renderLanguage();
   languageButton.hidden = false;
   languageButton.addEventListener("click", () => {
@@ -167,6 +174,7 @@
     const theme =
       document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.themePreference = theme;
     try {
       localStorage.setItem("anyq-theme", theme);
     } catch {}
@@ -174,6 +182,12 @@
     url.searchParams.delete("theme");
     history.replaceState(null, "", url);
     updateThemeLabel();
+    updateBrand();
+  });
+
+  document.addEventListener("anyq:themechange", () => {
+    updateThemeLabel();
+    updateBrand();
   });
 
   if (navigator.clipboard?.writeText)

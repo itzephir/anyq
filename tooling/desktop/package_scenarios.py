@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -51,6 +52,11 @@ class Package:
                 ["codesign", "--verify", "--deep", "--strict", str(self.installed)],
                 check=True,
                 timeout=30,
+            )
+            info = plistlib.loads((self.installed / "Contents/Info.plist").read_bytes())
+            catalog = self.installed / "Contents/Resources/Assets.car"
+            assert info.get("CFBundleIconName") and catalog.is_file(), (
+                "The macOS package must include its adaptive application icon"
             )
         elif sys.platform == "win32":
             subprocess.run(

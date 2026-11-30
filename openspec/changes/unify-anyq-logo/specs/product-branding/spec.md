@@ -19,6 +19,21 @@ The website header, favicon, desktop main and compact surfaces, installed applic
 - **WHEN** macOS renders the menu-bar icon in either system appearance
 - **THEN** the icon uses a transparent monochrome version of the same mark without an opaque background tile
 
+### Requirement: Appearance-aware identity
+The website header, favicon and both panel surfaces SHALL select the light or dark mark matching their resolved interface theme, including explicit overrides and live changes. The macOS package SHALL include system-selectable light and dark application icon appearances for macOS 26 and later, with a static fallback for older systems.
+
+#### Scenario: Explicit light appearance
+- **WHEN** the user selects light theme while the system uses dark appearance
+- **THEN** the website header and favicon or both panel surfaces use the light palette with unchanged mark geometry
+
+#### Scenario: Theme changes while open
+- **WHEN** the resolved website or panel theme changes
+- **THEN** its displayed mark changes to the matching palette without requiring a restart
+
+#### Scenario: System application icon appearance
+- **WHEN** macOS 26 or later selects the application's light or dark icon appearance
+- **THEN** its icon uses the corresponding palette from the signed application's asset catalog
+
 ### Requirement: Reproducible brand assets
 All shipped logo derivatives SHALL be reproducible from one maintained source. Repository verification SHALL reject missing or stale derivatives without rewriting them. Logo changes SHALL retain accessible navigation and readable presentation in both themes and supported viewport sizes.
 

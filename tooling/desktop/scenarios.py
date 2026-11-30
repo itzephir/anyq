@@ -133,6 +133,13 @@ def run(cli, panel, home, output, configuration):
         )
         assert driver.state()["preferences"]["theme"] == "dark"
         assert ui("return document.documentElement.dataset.theme;") == "dark"
+        for window in ("main", "compact"):
+            driver.wait(
+                "const logo=document.querySelector('img.brand-mark');"
+                "return Boolean(logo?.complete && logo.naturalWidth>0"
+                " && logo.getAttribute('src')==='assets/anyq-dark.svg');",
+                window,
+            )
         assert ui("return document.querySelectorAll('[data-task]').length;") == 2
         ui(
             "[...document.querySelectorAll('[data-topic]')].find(button=>button.querySelector('.topic-name').textContent==='repo').click();"
@@ -145,6 +152,13 @@ def run(cli, panel, home, output, configuration):
         driver.wait(
             "return document.documentElement.lang==='ru' && document.documentElement.dataset.theme==='light';"
         )
+        for window in ("main", "compact"):
+            driver.wait(
+                "const logo=document.querySelector('img.brand-mark');"
+                "return Boolean(logo?.complete && logo.naturalWidth>0"
+                " && logo.getAttribute('src')==='assets/anyq-light.svg');",
+                window,
+            )
         settings()
         driver.click("#cancel")
         source(scrolling)
