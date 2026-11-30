@@ -10,7 +10,7 @@
 
 - [x] 2.1 Generate Linux/macOS/Windows screenshot goldens from two independent clean runs, inspect the changed PNGs and commit the reviewed baselines with generation evidence.
 - [x] 2.2 Run the repository's required checks and current-head cross-platform CI, including native integration, screenshot verification and native Ctrl+C; record actual results.
-- [ ] 2.3 Add real website-browser theme/favicon integration and native screenshot scenarios on Linux/macOS/Windows, generate and review deterministic desktop/mobile EN/RU light/dark PNG goldens and require verification in the CI gate.
+- [x] 2.3 Add real website-browser theme/favicon integration and native screenshot scenarios on Linux/macOS/Windows, generate and review deterministic desktop/mobile EN/RU light/dark PNG goldens and require verification in the CI gate.
 
 ## 3. Installed preview
 

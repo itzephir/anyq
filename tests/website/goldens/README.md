@@ -31,3 +31,9 @@ gh workflow run ci.yml --ref codex/unify-anyq-logo -f website_goldens=true
 ```
 
 Review generated PNGs before committing them. The normal CI gate always verifies.
+
+The 24 reviewed files come from `6753a15` in
+[the three-platform generator matrix](https://github.com/itzephir/anyq/actions/runs/46436763281).
+All eight states per platform matched their independent clean repeats. Downloaded
+ZIP digests matched the artifact metadata; evidence is recorded in
+`openspec/changes/unify-anyq-logo/verification.md`.

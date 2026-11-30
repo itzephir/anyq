@@ -71,3 +71,30 @@ macOS 15. The native adapter reads application-owned Accessibility status-item
 bounds on macOS 26, where Control Center hosts their windows, and still performs
 the actual menu click. No comparison threshold, golden mask or required check
 was weakened.
+
+## Native website browser acceptance
+
+The `website-goldens` matrix in
+[run 46436763281](https://github.com/itzephir/anyq/actions/runs/46436763281)
+passed on Linux, macOS and Windows from `6753a15`. Each platform generated eight
+reviewed desktop/mobile, EN/RU, light/dark PNGs from two independent clean headed
+Chromium processes per state. The built website's actual controls and HTTP
+favicon resources passed theme override, persistence and live system-theme checks.
+
+Native screen pixels were located against the current browser render and saved
+without replacing them with renderer-buffer images. The documented 16 px page
+inset excludes native browser corner/scrollbar edges; complete logo and appearance
+control bounds are asserted inside it. All captured pixels and independent runs
+use the same zero-change comparison contract, without masks.
+
+Downloaded ZIP SHA-256 values matched GitHub's artifact metadata:
+
+| Platform | SHA-256 |
+| --- | --- |
+| Linux | `b048d7fa0d8b171b9727e78733cff4333e470c8490050a49d544381199878f26` |
+| macOS | `fe6c475933dcee5297a692a568d8687b70e747a6bffd34171630ea13b86c560f` |
+| Windows | `39ab5248fca048f643b51e862e742a2f67fc871b31134180b3bbba09f739ee96` |
+
+The generate-only workflow does not satisfy the aggregate CI gate: verification
+categories are deliberately skipped. Normal PR CI requires website-browser
+verification against these committed PNGs in addition to every existing category.

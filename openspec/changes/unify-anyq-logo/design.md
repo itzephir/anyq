@@ -48,10 +48,12 @@ lifecycle; changing the approved personal-project design foundation.
   native and website boundary checks to verify successful logo loading.
 - Exercise the built website in pinned headed Chromium on all three operating
   systems. Verify real theme controls, saved/system choices and favicon HTTP
-  resources. Capture displayed browser viewport pixels, validate the crop against
+  resources. Capture displayed pixels from the configured page region, validate the crop against
   the current browser render, and compare two independent browser processes per
   EN/RU, light/dark, desktop/mobile state. Reuse the strict native comparison
   contract with separate explicit generate/verify modes and tracked PNG goldens.
+  A 16 px page inset excludes native browser corners/scrollbar edges while
+  retaining the complete logo and theme/language controls with asserted bounds.
 
 ## Risks / Trade-offs
 
