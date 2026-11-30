@@ -32,6 +32,10 @@ lifecycle; changing the approved personal-project design foundation.
   and retains the light ICNS fallback. macOS packaging requires Xcode 26+ and
   verifies the signed catalog's appearance variants instead of silently shipping
   a fallback-only package. Other platform packages retain their standard icon formats.
+- Pin Tauri CLI 2.12.6 for the upstream null-stdin fix in the Icon Composer
+  subprocess. An older Node CLI can cause `actool` to fail before reading the
+  valid icon document. Package acceptance reads the actual compiled catalog and
+  checks both colors and identical foreground geometry in its light/dark stacks.
 - Build and accept ARM64/Intel macOS packages on macOS 26, whose system
   frameworks match Icon Composer. Keep the existing macOS 15 native UI and
   shell matrices. Newer Xcode's icon compiler crashes on the macOS 15 host

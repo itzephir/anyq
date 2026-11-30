@@ -3,7 +3,6 @@
 import hashlib
 import json
 import os
-import plistlib
 import re
 import shutil
 import subprocess
@@ -12,6 +11,7 @@ import time
 from pathlib import Path
 
 import document_observation
+from brand_icon import verify_macos_icon
 from fixtures import Fixtures, queue_fingerprint
 from native_session import NativeSession
 from renderer_lifetime import wait_for_renderers
@@ -53,11 +53,7 @@ class Package:
                 check=True,
                 timeout=30,
             )
-            info = plistlib.loads((self.installed / "Contents/Info.plist").read_bytes())
-            catalog = self.installed / "Contents/Resources/Assets.car"
-            assert info.get("CFBundleIconName") and catalog.is_file(), (
-                "The macOS package must include its adaptive application icon"
-            )
+            verify_macos_icon(self.installed)
         elif sys.platform == "win32":
             subprocess.run(
                 subprocess.list2cmdline([str(self.source)])

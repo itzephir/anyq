@@ -81,7 +81,7 @@ protocol must match the CLI/panel build. See [OBSERVATION.md](OBSERVATION.md).
 ## Build and packages
 
 The renderer uses Tauri **2.11.6**, tauri-build **2.6.3**, dialog plugin **2.7.3**,
-and the pinned npm CLI **2.12.4**. Cargo/npm lock files pin transitive versions.
+and the pinned npm CLI **2.12.6**. Cargo/npm lock files pin transitive versions.
 It uses system WebKit on macOS, WebView2 on Windows, and WebKit2GTK 4.1 plus
 AppIndicator on Linux. Node, Python and a local HTTP server are not application
 runtime dependencies. Build prerequisites follow the official

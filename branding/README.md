@@ -13,6 +13,8 @@ supports the system color-scheme media query before the page script loads.
 macOS 26+ selects the light/dark variants in the generated `anyq.icon` package
 independently of the panel theme. Tauri compiles that package on macOS 26+ using Xcode 26+;
 the light ICNS remains the fallback for older systems and other native formats.
+The pinned Tauri CLI is at least 2.12.6, which fixes Icon Composer compilation
+under the Node CLI by supplying a valid null stdin to `actool`.
 
 After `npm ci --ignore-scripts`, generate or verify the tracked derivatives:
 
