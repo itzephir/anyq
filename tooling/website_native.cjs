@@ -86,6 +86,14 @@ async function brand(page, theme) {
 }
 
 async function run() {
+  const display = spawnSync(
+    python,
+    ["tooling/website_screenshots.py", "scale", output],
+    { cwd: root, encoding: "utf8" },
+  );
+  assert.equal(display.status, 0, display.stderr);
+  const scale = Number(display.stdout.trim());
+  assert([1, 2].includes(scale));
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
   for (const [view, viewport] of Object.entries(config.viewports)) {
@@ -100,7 +108,7 @@ async function run() {
           try {
             const context = await browser.newContext({
               viewport,
-              deviceScaleFactor: 1,
+              deviceScaleFactor: scale,
               locale: `${language}-${language === "ru" ? "RU" : "US"}`,
               timezoneId: "UTC",
               colorScheme: theme === "dark" ? "light" : "dark",
@@ -134,6 +142,8 @@ async function run() {
             await brand(page, other);
             await page.locator("#theme").click();
             await brand(page, theme);
+            await page.emulateMedia({ colorScheme: theme });
+            await brand(page, theme);
             await page.emulateMedia({ colorScheme: other });
             await brand(page, theme);
             await page.goto(`${origin}/?lang=${language}`);
@@ -163,6 +173,7 @@ async function run() {
               outerHeight,
               width: innerWidth,
               height: innerHeight,
+              scale: devicePixelRatio,
             }));
             assert.deepEqual(
               [geometry.width, geometry.height],

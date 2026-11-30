@@ -5,9 +5,10 @@
   "scrollbar_layout": {
     "topic": "cpu",
     "task": 1,
+    "narrow_task_filter": "build-ui",
     "viewports": [
       [1000, 620],
-      [480, 780]
+      [480, 620]
     ]
   },
   "package_observation": {

@@ -12,7 +12,9 @@ overflows. Content continues to scroll normally.
 
 The native test uses the real primary queue and actual selection/filter controls.
 Record horizontal bounds before and after task details introduce overflow at
-desktop and narrow viewports, then repeat for sidebar filtering. Assert both
+desktop and narrow viewports, then repeat for sidebar filtering. The narrow
+fixture filters to one visible task so it fits before selection on the smallest
+CI display; both viewports are 620 px tall. Assert both
 that overflow actually changes and that relevant bounds stay identical.
 Existing light/dark EN/RU main, details and narrow screenshot cases provide
 reviewed visual coverage from two independent clean runs per state.

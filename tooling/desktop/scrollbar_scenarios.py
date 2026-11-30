@@ -17,6 +17,8 @@ def run(driver, configuration):
         driver.call(
             f"[...document.querySelectorAll('[data-topic]')].find(el=>el.querySelector('.topic-name').textContent==={fixture['topic']!r}).click();"
         )
+        if viewport[0] <= 530:
+            driver.fill("#task-search", fixture["narrow_task_filter"])
         before = measure()
         assert not before["overflow"], (
             "fixture must fit before details",

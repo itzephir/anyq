@@ -6,8 +6,11 @@ viewport, media preference, scroll, focus and selection. Real controls and HTTP
 resources verify logo/favicon theme switching, persistence and system changes.
 
 The pinned Playwright Chromium renders the built website on Linux, macOS and
-Windows. Pillow captures the displayed viewport; the capture must first match
-the browser's current render under the comparison contract. Browser render PNGs
+Windows at the native primary-display scale. Pillow locates and crops the
+displayed viewport from screen pixels using the browser's current render,
+requiring a complete matching viewport under the comparison contract. This
+avoids assumptions about asymmetric window frames and mobile-width clamping.
+Browser render PNGs
 are diagnostic references and never become goldens. Each golden must also match
 a second independent clean browser capture. No region is masked.
 
