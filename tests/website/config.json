@@ -1,5 +1,6 @@
 {
   "clock": "2025-01-01T12:00:00Z",
+  "capture_inset": 16,
   "comparison": {
     "perceptual_threshold": 0.01,
     "include_antialiasing": false,

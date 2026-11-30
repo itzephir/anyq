@@ -17,9 +17,10 @@
 [Run 46409923585](https://github.com/itzephir/anyq/actions/runs/46409923585)
 passed Linux, macOS and Windows native application/daemon integration and generated
 18 PNGs per platform from `83b3e92`. Each case passed the configured comparison
-between two independent clean launches before generation. Source changes after
-that commit adjust package build hosts/tooling, catalog acceptance and documentation;
-the displayed website/panel SVGs and markup remain unchanged.
+between two independent clean launches before generation. This round isolated
+the logo change; later scrollbar stabilization changes panel layout widths and
+has its own reviewed generation evidence in
+`../stabilize-panel-scrollbars/verification.md`. The displayed SVGs remain unchanged.
 
 The downloaded ZIP SHA-256 values matched the artifact metadata:
 

@@ -88,8 +88,8 @@ def capture(stem):
         reference = reference.convert("RGB")
         scale = geometry["scale"]
         assert reference.size == (
-            round(geometry["width"] * scale),
-            round(geometry["height"] * scale),
+            round(geometry["capture"]["width"] * scale),
+            round(geometry["capture"]["height"] * scale),
         )
         deadline = time.monotonic() + 20
         stable = 0

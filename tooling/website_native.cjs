@@ -188,11 +188,29 @@ async function run() {
               [geometry.width, geometry.height],
               [viewport.width, viewport.height],
             );
+            const inset = config.capture_inset;
+            geometry.capture = {
+              x: inset,
+              y: inset,
+              width: viewport.width - inset * 2,
+              height: viewport.height - inset * 2,
+            };
+            for (const selector of ["#brand-logo", "#theme", "#language"]) {
+              const box = await page.locator(selector).boundingBox();
+              assert(
+                box.x >= inset &&
+                  box.y >= inset &&
+                  box.x + box.width <= viewport.width - inset &&
+                  box.y + box.height <= viewport.height - inset,
+                `${selector} must remain completely inside the native capture`,
+              );
+            }
             const stem = path.join(output, `${name}.${repeat}`);
             fs.writeFileSync(`${stem}.json`, JSON.stringify(geometry));
             await page.screenshot({
               path: `${stem}.reference.png`,
               animations: "disabled",
+              clip: geometry.capture,
             });
             compare("capture", stem);
             assert.deepEqual(errors, []);

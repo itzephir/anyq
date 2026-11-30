@@ -17,6 +17,11 @@ Browser render PNGs
 are diagnostic references and never become goldens. Each golden must also match
 a second independent clean browser capture. No region is masked.
 
+The capture region is inset 16 CSS px from page edges to exclude native Chrome's
+rounded viewport corners and system scrollbar edges. The logo and both appearance
+controls must remain completely inside it; their complete bounds are asserted.
+All pixels in that region are compared without masks or threshold exceptions.
+
 The comparison uses threshold 0.01, excludes antialias-only differences and allows
 zero changed pixels, including between independent runs. Verify fails for missing
 or different PNGs without updating them. Generate creates review artifacts only:
