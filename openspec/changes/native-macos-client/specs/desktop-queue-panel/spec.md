@@ -1,0 +1,27 @@
+## ADDED Requirements
+
+### Requirement: Native macOS client
+The macOS client SHALL use native macOS windows, controls, menus and file selection while preserving the existing observation, preferences, localization and theme behavior. Its main and compact views SHALL share one accepted snapshot from the same Rust observation runtime used by other desktop clients.
+
+#### Scenario: Native inspection
+- **WHEN** the user opens the macOS client and selects a topic and task
+- **THEN** native controls display the current queue and complete task details without modifying ownership
+
+#### Scenario: Narrow native window
+- **WHEN** the user narrows the window
+- **THEN** topic navigation, task inspection, search and settings remain accessible
+
+### Requirement: Distinct macOS status-item actions
+A normal left click on the macOS menu-bar icon SHALL toggle an anchored transient popover. Right or Control click SHALL show the native context menu. Escape and interaction outside the popover SHALL dismiss it. Closing the main window SHALL leave both status-item actions usable.
+
+#### Scenario: Left click on macOS 27
+- **WHEN** the user left-clicks the menu-bar icon with the main window closed
+- **THEN** the compact queue summary opens instead of the context menu
+
+#### Scenario: Right click
+- **WHEN** the user right-clicks the icon
+- **THEN** the menu offers localized Open window, Refresh, Settings and Quit actions
+
+#### Scenario: Dismiss and reopen
+- **WHEN** the user dismisses the popover with Escape or an outside click and left-clicks the icon again
+- **THEN** the compact summary opens again

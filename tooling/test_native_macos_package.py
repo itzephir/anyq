@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Install/reinstall the production SwiftUI bundle while its retained owner survives."""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "desktop"))
+from brand_icon import verify_macos_icon
+from fixtures import Fixtures, queue_fingerprint
+from native_session import NativeSession
+
+
+def run(options):
+    output = Path("native-macos-package-results").resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    native = NativeSession(output)
+    config = json.loads(Path("tests/desktop/config.json").read_text())
+    evidence = []
+    try:
+        with tempfile.TemporaryDirectory(prefix="anyq-native-package-") as directory:
+            fixtures = Fixtures(options.cli.resolve(), Path(directory) / "home", config)
+            application = None
+            try:
+                database = fixtures.create("primary")
+                before = queue_fingerprint(database)
+                fixtures.call(["daemon", "stop"], database)
+                deadline = time.monotonic() + 20
+                while "running" in fixtures.call(["daemon", "status"], database):
+                    assert time.monotonic() < deadline
+                    time.sleep(0.05)
+                owner_status = None
+                for cycle in range(2):
+                    installation = Path(directory) / "Applications/anyq.app"
+                    installation.parent.mkdir(exist_ok=True)
+                    shutil.copytree(options.app.resolve(), installation)
+                    subprocess.run(
+                        [
+                            "codesign",
+                            "--verify",
+                            "--deep",
+                            "--strict",
+                            str(installation),
+                        ],
+                        check=True,
+                    )
+                    verify_macos_icon(installation)
+                    assert (
+                        b"ANYQ_MACOS_TEST_CONTROL"
+                        not in (installation / "Contents/MacOS/anyq-macos").read_bytes()
+                    )
+                    log = (output / f"cycle-{cycle}.log").open("wb")
+                    application = subprocess.Popen(
+                        [str(installation / "Contents/MacOS/anyq-macos")],
+                        env=fixtures.environment,
+                        stdout=log,
+                        stderr=log,
+                    )
+                    native.wait(
+                        "windows",
+                        predicate=lambda windows: any(
+                            window["width"] > 500 for window in windows
+                        ),
+                        pid=application.pid,
+                    )
+                    deadline = time.monotonic() + 20
+                    while "running" not in (
+                        status := fixtures.call(["daemon", "status"], database)
+                    ):
+                        assert time.monotonic() < deadline
+                        time.sleep(0.05)
+                    if owner_status is None:
+                        owner_status = status
+                        match = re.fullmatch(r"daemon is running \(pid (\d+)\)", status)
+                        assert match, status
+                        owner_path = native.call("process-path", pid=int(match[1]))
+                        assert str(fixtures.home / ".anyq/owners") in owner_path, (
+                            owner_path
+                        )
+                        assert owner_path.endswith("/anyq-owner"), owner_path
+                    assert status == owner_status
+                    native.wait("focus", pid=application.pid)
+                    native.key("close")
+                    native.click_tray(application.pid)
+                    native.wait(
+                        "windows",
+                        predicate=lambda windows: any(
+                            300 < window["width"] < 450 and window["height"] > 250
+                            for window in windows
+                        ),
+                        pid=application.pid,
+                    )
+                    native.key("escape")
+                    native.click_tray(application.pid, right=True)
+                    native.wait("menu-open", pid=application.pid)
+                    native.key("end")
+                    native.key("enter")
+                    assert application.wait(timeout=20) == 0
+                    application = None
+                    log.close()
+                    shutil.rmtree(installation)
+                    assert fixtures.call(["daemon", "status"], database) == owner_status
+                    assert queue_fingerprint(database) == before
+                    evidence.append(
+                        {
+                            "cycle": cycle + 1,
+                            "signature": True,
+                            "adaptive_icon": True,
+                            "left_click_popover": True,
+                            "quit_menu": True,
+                            "retained_owner": owner_path,
+                            "queue_unchanged": True,
+                        }
+                    )
+            finally:
+                if application is not None:
+                    application.terminate()
+                    application.wait(timeout=20)
+                fixtures.stop()
+    finally:
+        native.stop()
+        (output / "report.json").write_text(json.dumps(evidence, indent=2))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cli", type=Path, required=True)
+    parser.add_argument("--app", type=Path, required=True)
+    run(parser.parse_args())

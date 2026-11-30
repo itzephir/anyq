@@ -31,6 +31,9 @@ anyq coordinates named tasks and admission to local resources. Clean Architectur
 | desktop/impl/dispatch | Separate preference get/set interactors and consumer-owned PreferenceStore |
 | desktop/impl/file | Strict panel-local TOML, file locking, atomic replacement |
 | desktop/impl/composition | Explicit preference adapter assembly |
+| desktop/impl/runtime | Shared framework-independent observation controller and outer state projection |
+| apps/macos/bridge | Native Mac helper composition root and bounded private stdio adapter |
+| apps/macos/Sources | SwiftUI views and AppKit application lifecycle; no queue policy |
 | autolaunch/api | Typed live system-registration read and change contracts |
 | autolaunch/impl/dispatch | Separate get/set interactors and registration ports |
 | autolaunch/impl/system | Native per-user login registration and immutable launcher retention |
@@ -74,7 +77,7 @@ Config Store combines reading/changing one Config. Under a file lock, FileConfig
 
 ## External details
 
-The domain and use cases do not use IO, SQL, clocks, CLI, or SDKs. Composition roots are features/queue/impl/composition, features/config/impl/composition, features/daemon/impl/composition, features/plugins/impl/composition, features/desktop/impl/composition, features/autolaunch/impl/composition, apps/cli/src/main.rs, apps/cli/src/bin/shell.rs, apps/cli/src/bin/timeout.rs, and apps/desktop/src/main.rs; only they assemble implementations. The workspace has 40 crates, including two development tools. CLI no longer imports queue composition or SQLite; daemon composition creates each session's local SQLite-backed services. Protocol serialization belongs to technical daemon/plugin boundaries and queue wire API, not queue/config domain APIs.
+The domain and use cases do not use IO, SQL, clocks, CLI, or SDKs. Composition roots are features/queue/impl/composition, features/config/impl/composition, features/daemon/impl/composition, features/plugins/impl/composition, features/desktop/impl/composition, features/autolaunch/impl/composition, apps/cli/src/main.rs, apps/cli/src/bin/shell.rs, apps/cli/src/bin/timeout.rs, apps/desktop/src/main.rs, and apps/macos/bridge/src/main.rs; only they assemble implementations. The workspace has 42 crates, including two development tools. CLI no longer imports queue composition or SQLite; daemon composition creates each session's local SQLite-backed services. Protocol serialization belongs to technical daemon/plugin boundaries and queue wire API, not queue/config domain APIs.
 
 Metadata/MetadataValue, exact normalized MetadataNumber, dotted paths and the incremental size/depth budget belong to queue API. Separate task/topic read, set, unset and replace interactors use the existing transaction. Task owns its edit-state restriction; metadata mutations never invoke admission. Creation saves initial metadata before links and admission. Topic capacity/autostart changes preserve its metadata.
 

@@ -16,3 +16,7 @@ __pycache__/
 
 /apps/desktop/resources/plugins/*
 !/apps/desktop/resources/plugins/.gitkeep
+
+apps/macos/.build/
+native-macos-test-results/
+native-macos-package-results/

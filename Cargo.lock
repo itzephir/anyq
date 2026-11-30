@@ -284,6 +284,7 @@ dependencies = [
  "anyq-daemon-impl",
  "anyq-desktop-api",
  "anyq-desktop-impl",
+ "anyq-desktop-runtime",
  "anyq-plugin-impl",
  "anyq-queue-api",
  "ctrlc",
@@ -334,8 +335,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "anyq-desktop-runtime"
+version = "0.1.1"
+dependencies = [
+ "anyq-config-api",
+ "anyq-desktop-api",
+ "anyq-queue-api",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "anyq-integration-test-hooks"
 version = "0.1.1"
+
+[[package]]
+name = "anyq-macos-bridge"
+version = "0.1.1"
+dependencies = [
+ "anyq-autolaunch-api",
+ "anyq-autolaunch-impl",
+ "anyq-config-impl",
+ "anyq-daemon-impl",
+ "anyq-desktop-api",
+ "anyq-desktop-impl",
+ "anyq-desktop-runtime",
+ "anyq-plugin-impl",
+ "anyq-queue-api",
+ "ctrlc",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "anyq-plugin-api"

@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "clock_ms": 1735732800000,
+  "timezone": "UTC",
+  "comparison": {
+    "perceptual_threshold": 0.01,
+    "include_antialiasing": false,
+    "max_changed_pixels": 0,
+    "determinism_max_changed_pixels": 0
+  },
+  "cases": [
+    {
+      "id": "main-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1
+    },
+    {
+      "id": "compact-light",
+      "theme": "light",
+      "surface": "compact",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": null
+    },
+    {
+      "id": "settings-light",
+      "theme": "light",
+      "surface": "settings",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": null
+    },
+    {
+      "id": "main-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1
+    },
+    {
+      "id": "compact-dark",
+      "theme": "dark",
+      "surface": "compact",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": null
+    },
+    {
+      "id": "settings-dark",
+      "theme": "dark",
+      "surface": "settings",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": null
+    },
+    {
+      "id": "narrow-ru-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "ru",
+      "viewport": [
+        390,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1
+    },
+    {
+      "id": "narrow-ru-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "ru",
+      "viewport": [
+        390,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1
+    },
+    {
+      "id": "empty-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "empty",
+      "task": null
+    },
+    {
+      "id": "missing-dark-ru",
+      "theme": "dark",
+      "surface": "main",
+      "language": "ru",
+      "fixture": "missing",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null
+    }
+  ]
+}

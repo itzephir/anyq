@@ -62,7 +62,29 @@ ALLOWED = {
         "anyq-desktop-dispatch",
         "anyq-desktop-file",
     },
+    "anyq-desktop-runtime": {
+        "anyq-desktop-api",
+        "anyq-config-api",
+        "anyq-queue-api",
+        "serde",
+        "serde_json",
+    },
+    "anyq-macos-bridge": {
+        "anyq-desktop-runtime",
+        "anyq-desktop-api",
+        "anyq-desktop-impl",
+        "anyq-config-impl",
+        "anyq-daemon-impl",
+        "anyq-plugin-impl",
+        "anyq-autolaunch-api",
+        "anyq-autolaunch-impl",
+        "anyq-queue-api",
+        "serde",
+        "serde_json",
+        "ctrlc",
+    },
     "anyq-desktop": {
+        "anyq-desktop-runtime",
         "anyq-plugin-impl",
         "anyq-autolaunch-api",
         "anyq-autolaunch-impl",
@@ -302,7 +324,7 @@ def check(graph, sources):
             ):
                 errors.append(f"{path}: IO/FFI/external include in an inner layer")
             if (
-                name in {"anyq", "anyq-desktop"}
+                name in {"anyq", "anyq-desktop", "anyq-macos-bridge"}
                 and path
                 not in (
                     {
@@ -311,7 +333,11 @@ def check(graph, sources):
                         "apps/cli/src/bin/timeout.rs",
                     }
                     if name == "anyq"
-                    else {"apps/desktop/src/main.rs"}
+                    else (
+                        {"apps/desktop/src/main.rs"}
+                        if name == "anyq-desktop"
+                        else {"apps/macos/bridge/src/main.rs"}
+                    )
                 )
                 and re.search(
                     r"\b(?:anyq_(?:daemon|queue|config|desktop|plugin|timeout|shell|autolaunch)_impl|anyq_queue_metadata|anyq_shell_(?:process|runtime))\b",
@@ -322,7 +348,7 @@ def check(graph, sources):
                     f"{path}: factory imports belong only to named composition roots"
                 )
 
-            if name in {"anyq", "anyq-desktop"} and re.search(
+            if name in {"anyq", "anyq-desktop", "anyq-macos-bridge"} and re.search(
                 r"\banyq_queue_impl\b", source
             ):
                 errors.append(f"{path}: CLI queue IO belongs behind the daemon")
@@ -391,6 +417,8 @@ def main():
     errors += check(graph, sources)
     # These fixtures must fail, preventing a checker that only passes today's graph.
     for owner, dep in [
+        ("anyq-desktop-runtime", "anyq-daemon-impl"),
+        ("anyq-macos-bridge", "anyq-queue-impl"),
         ("anyq-desktop-api", "tauri"),
         ("anyq-desktop-api", "objc2-app-kit"),
         ("anyq-desktop-dispatch", "anyq-daemon-impl"),

@@ -1,0 +1,94 @@
+# Native macOS client
+
+The macOS application uses SwiftUI views hosted in AppKit windows and an
+NSPopover anchored to NSStatusItem. Left-click toggles the summary; right-click
+or Control-click presents a native context menu. The menu is presented explicitly
+and is never assigned permanently to the status item, including on macOS 27.
+Escape and clicking outside dismiss the transient popover. Closing the main
+window leaves the menu-bar icon available; Dock activation restores the window.
+Quit terminates the graphical client and its observation helper, preserving the
+daemon and task ownership.
+
+The interface inherits the approved personal product foundation: IBM Plex Sans
+and Mono, neutral native surfaces, muted blue emphasis, both themes and EN/RU.
+It adapts navigation to narrow windows and uses system controls, menus, focus,
+file selection and text selection. It offers the same observation-only controls
+as the other desktop clients. The canonical SVG and adaptive application icon
+come from branding/; fonts and their licenses remain in apps/desktop/ui/assets.
+
+## Boundaries
+
+`features/desktop/impl/runtime` owns the existing framework-independent polling,
+source generations, accepted snapshots, deadlines and preference persistence
+orchestration. Both desktop composition roots inject the same typed contracts.
+The Swift client never opens SQLite, parses CLI output or implements admission.
+
+The bundled `anyq-panel-service` is an explicit composition root. It connects to
+the existing daemon and projects the accepted runtime state over private stdio.
+It also supports the existing hidden daemon start/run modes so its retained,
+hash-verified owner copy survives application replacement. It provisions missing
+bundled shell/timeout plugins without enabling them. Preferences continue to live
+in ~/.anyq/panel.toml. Launch-at-login controls the default Rust daemon through
+the existing native registration contracts, independently of Save/Cancel.
+
+The helper input is UTF-8 JSONL, limited to 65,536 bytes including newline. The
+outer request has numeric `id` and a `request` object with an `action` tag:
+`get_state`, `refresh`, `set_visible` (visible), `save_preferences` (preferences),
+`get_autolaunch`, or `set_autolaunch` (enabled). Replies carry the matching id
+and either value or error. Accepted snapshots are published as
+`{"event":"state","value":...}`. Invalid JSON produces protocol_error; oversized
+or unterminated input terminates the helper. This transport router is an outer
+adapter; all business operations retain separate typed Rust contracts.
+Swift bounds incoming frames to 128 MiB, serializes outgoing writes and updates
+UI state on the main actor. Helper failure marks retained state stale and offers
+reconnection; new helper sessions reset local generation tracking. EOF stops the
+helper's own observation worker without stopping an owner.
+
+## Build
+
+Requires macOS 14 or later at runtime, Rust from the workspace lockfile and an
+Xcode 26+ build host for the adaptive Icon Composer catalog. There are no
+third-party Swift package dependencies or webview dependencies.
+
+```sh
+python3 tooling/build_macos.py
+open target/native-macos/anyq.app
+```
+
+The script builds Swift and the Rust helper/plugins, assembles the app, compiles
+the canonical adaptive icon, signs every executable and the bundle with an
+ad-hoc identity, verifies the seal and validates both native icon palettes.
+Review bundles have no publisher signature or notarization. Linux and Windows
+continue to use the Tauri application. Its macOS harness remains an additional
+shared-runtime regression target during migration.
+
+## Acceptance
+
+The required native-macos CI category verifies real SwiftUI controls and OS
+input, source selection with NSOpenPanel, preferences, stale recovery, popup
+left/right clicks, Escape, click-away and stable layout. Production ARM64/Intel
+packages are installed/removed/reinstalled twice while their retained owner and
+all task/topic rows survive. The shared helper also runs real-process boundary
+integration on Linux, macOS and Windows.
+
+```sh
+python3 tooling/build_macos.py --test-hooks
+python3 tooling/test_macos_bridge.py --cli target/release/anyq --helper target/release/anyq-panel-service
+python3 tooling/test_native_macos.py --cli target/release/anyq --app target/native-macos/anyq.app --mode verify
+```
+
+The test driver is compiled only with INTEGRATION_TEST_HOOKS; production package
+acceptance rejects its environment-control string. Native input/capture requires
+a disposable graphical CI session with the existing Accessibility/Screen Capture
+permissions. The test config fixes fixtures, clock, timezone, theme, language,
+viewport, topic/task selection, empty search, initial scroll and cleared focus.
+Every screenshot uses displayed WindowServer pixels at native scale. Two
+independent clean launches must match before verify or generate succeeds.
+Comparison uses the existing pixelmatch threshold 0.01 with antialiasing excluded,
+zero changed pixels and no masks. Actual/repeat/difference PNGs are retained.
+
+Explicit `--mode generate` creates review candidates; verification never changes
+goldens and fails for missing files or differences. Reviewed goldens belong in
+`tests/native-macos/goldens/macos`. CI generation can be dispatched through
+`ci.yml` with native_macos_goldens=true; its skipped ordinary categories cannot
+pass the required aggregate. A normal PR run must verify the committed PNGs.

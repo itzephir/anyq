@@ -82,9 +82,34 @@ static void key(CGKeyCode code, CGEventFlags flags) {
     }
 }
 
+static id findIdentifier(AXUIElementRef element, NSString *identifier, NSUInteger depth) {
+    if (depth > 40) return nil;
+    if ([attribute(element, CFSTR("AXIdentifier")) isEqual:identifier]) {
+        id position = attribute(element, kAXPositionAttribute);
+        id size = attribute(element, kAXSizeAttribute);
+        CGPoint point;
+        CGSize dimensions;
+        if (position && size && AXValueGetValue((__bridge AXValueRef)position, kAXValueCGPointType, &point) && AXValueGetValue((__bridge AXValueRef)size, kAXValueCGSizeType, &dimensions) && dimensions.width > 0 && dimensions.height > 0) {
+            return @{ @"x":@(point.x), @"y":@(point.y), @"width":@(dimensions.width), @"height":@(dimensions.height) };
+        }
+    }
+    NSArray *children = attribute(element, kAXChildrenAttribute);
+    for (id child in children) {
+        id found = findIdentifier((__bridge AXUIElementRef)child, identifier, depth + 1);
+        if (found) return found;
+    }
+    return nil;
+}
+
 static id perform(NSDictionary *command) {
     NSString *action = command[@"action"];
     if ([action isEqual:@"capabilities"]) return @{ @"input":@(CGPreflightPostEventAccess()), @"capture":@(CGPreflightScreenCaptureAccess()), @"screens":@(NSScreen.screens.count) };
+    if ([action isEqual:@"ax-rect"]) {
+        AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
+        id found = findIdentifier(application, command[@"identifier"], 0);
+        CFRelease(application);
+        return found ?: [NSNull null];
+    }
     if ([action isEqual:@"windows"]) return windows([command[@"pid"] intValue]);
     if ([action isEqual:@"process-path"]) {
         char path[PROC_PIDPATHINFO_MAXSIZE];

@@ -1,0 +1,30 @@
+# Design
+
+## Context
+
+See proposal.md. The existing observation controller is framework independent. Preferences, source resolution, observation and autolaunch already have typed Rust contracts. The desktop GUI is observation only.
+
+## Goals / Non-Goals
+
+**Goals:** Native Mac interaction and feature parity without duplicating queue or preference policy.
+
+**Non-Goals:** Queue mutation controls, replacing the daemon, changing Linux/Windows presentation, public release signing or notarization.
+
+## Decisions
+
+- SwiftUI supplies views; AppKit owns NSWindow, NSStatusItem, a transient NSPopover, menus and the file picker. The status item never retains a menu: right-click presents NSMenu explicitly, avoiding macOS 27 menu interception. Escape and click-away close the popover.
+- Extract Controller, session, preference parsing and presentation into desktop/impl/runtime. Both composition roots inject existing typed ports. This keeps stale/generation/deadline behavior identical.
+- Use a bundled Rust helper process with bounded JSONL transport and named observation/preference/autolaunch messages. A C ABI was considered but would introduce unsafe lifetime handling and a separate ABI. Transport routing is an outer adapter, never a replacement for typed business contracts. No human CLI output is parsed.
+- The helper retains its immutable owner executable before observing and handles daemon start/run without initializing SwiftUI. The Swift application closes the helper input on termination and never stops the daemon.
+- Preserve panel.toml and the canonical branded assets. Adapt the personal product foundation to native controls, IBM Plex typography, neutral surfaces and muted blue in both themes. A narrow window switches topic navigation into a menu.
+- Native integration uses isolated real databases/owners and OS input. Test-only control hooks are compiled out of production. Screenshots use displayed WindowServer pixels, configured state, two clean launches, and explicit generate/verify modes with reviewed tracked PNGs. Existing Linux/Windows checks remain required.
+
+## Risks / Trade-offs
+
+- A helper crash disconnects the view: clear live status and offer reconnect; keep last snapshot visibly stale.
+- SwiftUI rendering varies by macOS release: pin the screenshot host and retain actual/diff artifacts; package on supported Xcode hosts.
+- Replacing the installed GUI can overlap clients: stop only the installed GUI/helper, preserve daemon identity and queue rows, and keep a rollback app bundle.
+
+## Migration Plan
+
+Build a separate native bundle with the existing application identity and preference path. Verify queue/owner preservation around installation. Keep Tauri packages for Linux and Windows; document both build paths. This PR is based on the branding PR and must not merge ahead of that dependency.

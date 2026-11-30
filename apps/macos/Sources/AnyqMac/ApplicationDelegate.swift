@@ -1,0 +1,199 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPopoverDelegate {
+    let store = PanelStore()
+    private(set) var mainWindow: NSWindow!
+    private(set) var settingsWindow: NSWindow?
+    private(set) var statusItem: NSStatusItem!
+    let popover = NSPopover()
+    private var renderedPreferences: PanelPreferences?
+    #if INTEGRATION_TEST_HOOKS
+    private var testDriver: NativeTestDriver?
+    #endif
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        PanelStyle.registerFonts()
+        mainWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 700),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        mainWindow.title = "anyq"
+        mainWindow.minSize = NSSize(width: 360, height: 500)
+        mainWindow.isReleasedWhenClosed = false
+        mainWindow.setFrameAutosaveName("anyq-native-main")
+        mainWindow.delegate = self
+        mainWindow.contentView = NSHostingView(rootView: MainView(store: store, showSettings: { [weak self] in self?.showSettings() }))
+        mainWindow.center()
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = statusItem.button {
+            if let path = Bundle.main.url(forResource: "tray-template", withExtension: "png"), let image = NSImage(contentsOf: path) {
+                image.size = NSSize(width: 18, height: 18)
+                image.isTemplate = true
+                button.image = image
+            }
+            button.setAccessibilityLabel("anyq")
+            button.toolTip = "anyq"
+            button.target = self
+            button.action = #selector(statusClicked(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
+        popover.behavior = .transient
+        popover.delegate = self
+        popover.contentSize = NSSize(width: 360, height: 400)
+        popover.contentViewController = NSHostingController(rootView: CompactView(
+            store: store,
+            open: { [weak self] topic in self?.showMain(topic: topic) },
+            settings: { [weak self] in self?.showSettings() },
+            quit: { NSApp.terminate(nil) }
+        ).frame(width: 360, height: 400))
+        store.onState = { [weak self] in self?.updatePresentation() }
+        updatePresentation()
+        store.connect()
+        showMain()
+        #if INTEGRATION_TEST_HOOKS
+        popover.animates = false
+        testDriver = NativeTestDriver(application: self)
+        #endif
+    }
+
+    @objc private func statusClicked(_ sender: Any?) {
+        guard let event = NSApp.currentEvent else { return }
+        if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
+            popover.performClose(nil)
+            if let button = statusItem.button {
+                NSMenu.popUpContextMenu(contextMenu(), with: event, for: button)
+            }
+        } else { togglePopover() }
+    }
+
+    func togglePopover() {
+        guard let button = statusItem.button else { return }
+        if popover.isShown { popover.performClose(nil) } else {
+            NSApp.activate(ignoringOtherApps: true)
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+        updateVisibility()
+    }
+
+    func showMain(topic: String? = nil) {
+        if let topic { store.selectedTopic = topic }
+        popover.performClose(nil)
+        mainWindow.deminiaturize(nil)
+        mainWindow.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        updateVisibility()
+        store.refresh()
+    }
+
+    @objc func openMain(_ sender: Any?) { showMain() }
+    @objc func refresh(_ sender: Any?) { store.refresh() }
+    @objc func settings(_ sender: Any?) { showSettings() }
+
+    func showSettings() {
+        popover.performClose(nil)
+        if settingsWindow == nil {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 570),
+                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.delegate = self
+            window.center()
+            settingsWindow = window
+        }
+        // Recreate editor state on every opening so Cancel always discards edits.
+        settingsWindow?.contentView = NSHostingView(rootView: SettingsView(store: store, close: { [weak self] in
+            self?.settingsWindow?.close()
+        }))
+        settingsWindow?.title = store.text("settings")
+        settingsWindow?.appearance = PanelStyle.appearance(store.preferences.theme)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        updateVisibility()
+    }
+
+    func updateVisibility() {
+        store.setVisible(mainWindow.isVisible && !mainWindow.isMiniaturized || settingsWindow?.isVisible == true || popover.isShown)
+    }
+
+    func popoverDidClose(_ notification: Notification) { updateVisibility() }
+    func windowDidMiniaturize(_ notification: Notification) { updateVisibility() }
+    func windowDidDeminiaturize(_ notification: Notification) { updateVisibility() }
+    func windowDidBecomeKey(_ notification: Notification) { updateVisibility(); store.refresh() }
+    func windowWillClose(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in self?.updateVisibility() }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMain()
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationWillTerminate(_ notification: Notification) { store.stop() }
+
+    private func updatePresentation() {
+        statusItem.button?.toolTip = "anyq · \(store.text(store.status)) · \(store.state?.snapshot?.running ?? 0) / \(store.state?.snapshot?.queued ?? 0)"
+        guard renderedPreferences != store.preferences else { return }
+        renderedPreferences = store.preferences
+        let appearance = PanelStyle.appearance(store.preferences.theme)
+        mainWindow.appearance = appearance
+        settingsWindow?.appearance = appearance
+        settingsWindow?.title = store.text("settings")
+        popover.appearance = appearance
+        installMainMenu()
+    }
+
+    private func item(_ key: String, action: Selector, shortcut: String = "", target: AnyObject? = nil) -> NSMenuItem {
+        let item = NSMenuItem(title: store.text(key), action: action, keyEquivalent: shortcut)
+        item.target = target
+        return item
+    }
+
+    private func contextMenu() -> NSMenu {
+        let menu = NSMenu()
+        let summary = NSMenuItem(title: "\(store.state?.snapshot?.running ?? 0) \(store.text("running")) · \(store.state?.snapshot?.queued ?? 0) \(store.text("queued"))", action: nil, keyEquivalent: "")
+        menu.addItem(summary)
+        menu.addItem(.separator())
+        menu.addItem(item("open", action: #selector(openMain(_:)), target: self))
+        menu.addItem(item("refresh", action: #selector(refresh(_:)), target: self))
+        menu.addItem(item("settings", action: #selector(settings(_:)), target: self))
+        menu.addItem(.separator())
+        menu.addItem(item("quit", action: #selector(NSApplication.terminate(_:)), target: NSApp))
+        return menu
+    }
+
+    private func installMainMenu() {
+        let bar = NSMenu()
+        let application = NSMenu()
+        application.addItem(item("settings", action: #selector(settings(_:)), shortcut: ",", target: self))
+        application.addItem(.separator())
+        application.addItem(item("hide", action: #selector(NSApplication.hide(_:)), shortcut: "h", target: NSApp))
+        let others = item("hide_others", action: #selector(NSApplication.hideOtherApplications(_:)), shortcut: "h", target: NSApp)
+        others.keyEquivalentModifierMask = [.command, .option]
+        application.addItem(others)
+        application.addItem(item("show_all", action: #selector(NSApplication.unhideAllApplications(_:)), target: NSApp))
+        application.addItem(.separator())
+        application.addItem(item("quit", action: #selector(NSApplication.terminate(_:)), shortcut: "q", target: NSApp))
+        let appItem = NSMenuItem(title: "anyq", action: nil, keyEquivalent: "")
+        appItem.submenu = application
+        bar.addItem(appItem)
+        let edit = NSMenu(title: store.text("edit"))
+        for (key, action, shortcut) in [("cut", "cut:", "x"), ("copy", "copy:", "c"), ("paste", "paste:", "v"), ("select_all", "selectAll:", "a")] {
+            edit.addItem(item(key, action: Selector(action), shortcut: shortcut))
+        }
+        let editItem = NSMenuItem(title: store.text("edit"), action: nil, keyEquivalent: "")
+        editItem.submenu = edit
+        bar.addItem(editItem)
+        let windows = NSMenu(title: store.text("window"))
+        windows.addItem(item("open", action: #selector(openMain(_:)), shortcut: "0", target: self))
+        windows.addItem(item("refresh", action: #selector(refresh(_:)), shortcut: "r", target: self))
+        windows.addItem(item("minimize", action: #selector(NSWindow.performMiniaturize(_:)), shortcut: "m"))
+        windows.addItem(item("zoom", action: #selector(NSWindow.performZoom(_:))))
+        windows.addItem(item("close", action: #selector(NSWindow.performClose(_:)), shortcut: "w"))
+        let windowItem = NSMenuItem(title: store.text("window"), action: nil, keyEquivalent: "")
+        windowItem.submenu = windows
+        bar.addItem(windowItem)
+        NSApp.windowsMenu = windows
+        NSApp.mainMenu = bar
+    }
+}

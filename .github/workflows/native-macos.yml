@@ -1,0 +1,75 @@
+name: Native macOS application
+on:
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: verify
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        default: verify
+        options: [verify, generate]
+permissions:
+  contents: read
+jobs:
+  ui:
+    name: SwiftUI native interaction and screenshots
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: native-swiftui
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tooling/requirements-desktop.txt
+      - run: python tooling/build_macos.py --test-hooks
+      - run: python tooling/test_macos_bridge.py --cli target/release/anyq --helper target/release/anyq-panel-service
+      - run: python tooling/test_native_macos.py --cli target/release/anyq --app target/native-macos/anyq.app --mode '${{ inputs.mode }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-swiftui-evidence
+          path: native-macos-test-results/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'generate'
+        with:
+          name: native-swiftui-goldens-macos
+          path: tests/native-macos/goldens/macos/
+          if-no-files-found: error
+  package:
+    name: SwiftUI package (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: native-package-${{ matrix.os }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tooling/build_macos.py
+      - run: python tooling/test_native_macos_package.py --cli target/release/anyq --app target/native-macos/anyq.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-swiftui-package-${{ matrix.os }}
+          path: native-macos-package-results/
+          if-no-files-found: error
+      - run: ditto -c -k --sequesterRsrc --keepParent target/native-macos/anyq.app target/native-macos/anyq-native-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anyq-native-${{ matrix.os }}
+          path: target/native-macos/anyq-native-macos.zip
