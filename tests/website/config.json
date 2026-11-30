@@ -1,0 +1,13 @@
+{
+  "clock": "2025-01-01T12:00:00Z",
+  "comparison": {
+    "perceptual_threshold": 0.01,
+    "include_antialiasing": false,
+    "max_changed_pixels": 0,
+    "determinism_max_changed_pixels": 0
+  },
+  "viewports": {
+    "desktop": { "width": 1000, "height": 620 },
+    "mobile": { "width": 390, "height": 620 }
+  }
+}

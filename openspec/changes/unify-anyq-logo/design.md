@@ -46,6 +46,12 @@ lifecycle; changing the approved personal-project design foundation.
 - Retain existing native screenshot scenarios, regenerate their platform goldens
   explicitly and inspect the differences before committing them. Extend the real
   native and website boundary checks to verify successful logo loading.
+- Exercise the built website in pinned headed Chromium on all three operating
+  systems. Verify real theme controls, saved/system choices and favicon HTTP
+  resources. Capture displayed browser viewport pixels, validate the crop against
+  the current browser render, and compare two independent browser processes per
+  EN/RU, light/dark, desktop/mobile state. Reuse the strict native comparison
+  contract with separate explicit generate/verify modes and tracked PNG goldens.
 
 ## Risks / Trade-offs
 

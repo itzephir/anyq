@@ -44,3 +44,8 @@ All shipped logo derivatives SHALL be reproducible from one maintained source. R
 #### Scenario: Reviewed native presentation
 - **WHEN** the unified desktop mark is accepted
 - **THEN** representative native screenshots pass reviewed PNG comparisons on Linux, macOS and Windows after deterministic generation from independent clean runs
+
+#### Scenario: Reviewed website presentation
+- **WHEN** the unified website mark is accepted
+- **THEN** real headed-browser theme controls and favicon resources pass integration checks on Linux, macOS and Windows
+- **AND** desktop/mobile EN/RU light/dark displayed screenshots pass tracked PNG comparisons after matching independent clean browser runs
