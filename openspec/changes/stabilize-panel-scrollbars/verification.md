@@ -34,5 +34,6 @@ Downloaded ZIP SHA-256 values matched GitHub's artifact metadata:
 | Windows | `6b530bccad50ee65c4c154f408f668ce0c129b2cf67650a600c00590a2e84772` |
 
 Subsequent source changes adjust website-browser capture fixtures and evidence;
-the panel CSS and its visual-case definitions remain unchanged. Current-head
-aggregate CI verification against the reviewed PNGs remains pending.
+the panel CSS and its visual-case definitions remain unchanged. Full [CI run 46442050596](https://github.com/itzephir/anyq/actions/runs/46442050596)
+passed on `ddc1726`, including all native integrations, screenshot verification,
+packages, native Ctrl+C suites and the required CI passed aggregate.
