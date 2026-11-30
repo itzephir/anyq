@@ -2,11 +2,13 @@
 
 ## Decisions
 
-The custom 10 px scrollbars occupy layout space. Use `scrollbar-gutter: stable`
-on the main content and topic list instead of compensating individual cards.
-At the mobile breakpoint, reserve the document gutter and retain a horizontal
-scrollbar track for the topic strip; its transparent track avoids a visible empty
-control when there is no overflow. Content continues to scroll normally.
+The custom 10 px scrollbars occupy layout space. Retain a vertical scrollbar
+track with `overflow-y: scroll` on the main content and topic list. The native
+Linux WebKit does not reserve space with `scrollbar-gutter: stable`; the real
+boundary test reproduced the original 10 px shift with that property. At the
+mobile breakpoint, retain the document's vertical track and the topic strip's
+horizontal track. Tracks are transparent and only acquire a thumb when content
+overflows. Content continues to scroll normally.
 
 The native test uses the real primary queue and actual selection/filter controls.
 Record horizontal bounds before and after task details introduce overflow at

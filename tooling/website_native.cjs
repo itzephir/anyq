@@ -65,7 +65,8 @@ async function brand(page, theme) {
       document.documentElement.dataset.theme === expected &&
       logo.getAttribute("src") === `assets/anyq-${expected}.svg` &&
       logo.complete &&
-      logo.naturalWidth === 32 &&
+      logo.naturalWidth > 0 &&
+      logo.naturalWidth === logo.naturalHeight &&
       document.querySelector("#favicon").getAttribute("href") ===
         logo.getAttribute("src")
     );
@@ -116,6 +117,12 @@ async function run() {
             await page.clock.setFixedTime(new Date(config.clock));
             await page.goto(`${origin}/?theme=${theme}&lang=${language}`);
             await brand(page, theme);
+            const logoBox = await page.locator("#brand-logo").boundingBox();
+            const logoSize = viewport.width <= 520 ? 24 : 28;
+            assert.deepEqual(
+              [logoBox.width, logoBox.height],
+              [logoSize, logoSize],
+            );
             assert.equal(
               await page.locator("html").getAttribute("lang"),
               language,

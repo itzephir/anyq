@@ -277,7 +277,7 @@ code {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -321,7 +321,7 @@ code {
 }
 .content {
   overflow: auto;
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
   padding: 28px 32px;
   min-width: 0;
 }
@@ -709,7 +709,7 @@ code {
 }
 @media (max-width: 530px) {
   html {
-    scrollbar-gutter: stable;
+    overflow-y: scroll;
   }
   .workspace {
     display: flex;
@@ -736,7 +736,6 @@ code {
     flex-direction: row;
     overflow-x: scroll;
     overflow-y: hidden;
-    scrollbar-gutter: auto;
     max-height: 94px;
   }
   .topic-item {
