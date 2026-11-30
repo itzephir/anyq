@@ -120,6 +120,15 @@ async function run() {
                 : route.abort(),
             );
             const page = await context.newPage();
+            const nativeWindow = await context.newCDPSession(page);
+            const { windowId } = await nativeWindow.send(
+              "Browser.getWindowForTarget",
+            );
+            await nativeWindow.send("Browser.setContentsSize", {
+              windowId,
+              width: viewport.width,
+              height: viewport.height,
+            });
             const errors = [];
             page.on("pageerror", (error) => errors.push(error.message));
             await page.clock.setFixedTime(new Date(config.clock));

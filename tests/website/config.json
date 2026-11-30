@@ -7,7 +7,7 @@
     "determinism_max_changed_pixels": 0
   },
   "viewports": {
-    "desktop": { "width": 1000, "height": 620 },
-    "mobile": { "width": 390, "height": 620 }
+    "desktop": { "width": 1000, "height": 480 },
+    "mobile": { "width": 390, "height": 480 }
   }
 }

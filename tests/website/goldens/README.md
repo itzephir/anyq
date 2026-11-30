@@ -4,6 +4,9 @@ Eight cases per platform cover desktop/mobile, English/Russian and light/dark
 themes. Each case owns a new headed Chromium process, storage, locale, UTC clock,
 viewport, media preference, scroll, focus and selection. Real controls and HTTP
 resources verify logo/favicon theme switching, persistence and system changes.
+Native browser contents are resized explicitly; 480 px viewport height leaves
+room for browser controls on the smallest CI desktop. An emulated viewport alone
+can extend beyond the visible native content area.
 
 The pinned Playwright Chromium renders the built website on Linux, macOS and
 Windows at the native primary-display scale. Pillow locates and crops the
