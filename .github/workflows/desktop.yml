@@ -12,9 +12,9 @@ jobs:
         include:
           - os: ubuntu-24.04
             bundle: deb
-          - os: macos-15
+          - os: macos-26
             bundle: app
-          - os: macos-15-intel
+          - os: macos-26-intel
             bundle: app
           - os: windows-latest
             bundle: nsis
@@ -69,7 +69,7 @@ jobs:
         working-directory: apps/desktop
         run: npx tauri build --features native --bundles ${{ matrix.bundle }} -- --locked
       - name: Cross-target and universal plugin integration tests
-        if: matrix.os == 'macos-15'
+        if: matrix.os == 'macos-26'
         run: |
           rustup target add x86_64-apple-darwin
           python tooling/test_desktop_plugin_targets.py

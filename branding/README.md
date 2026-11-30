@@ -11,7 +11,7 @@ The website header/favicon and panel follow their resolved theme, including
 explicit choices that differ from the operating system. The default favicon
 supports the system color-scheme media query before the page script loads.
 macOS 26+ selects the light/dark variants in the generated `anyq.icon` package
-independently of the panel theme. Tauri compiles that package using Xcode 26+;
+independently of the panel theme. Tauri compiles that package on macOS 26+ using Xcode 26+;
 the light ICNS remains the fallback for older systems and other native formats.
 
 After `npm ci --ignore-scripts`, generate or verify the tracked derivatives:

@@ -5,7 +5,9 @@ The panel, application icon and native tray share the logo maintained in
 Both panel surfaces select its light/dark palette from their resolved theme.
 macOS 26+ independently selects its application-icon appearance from the signed
 Icon Composer catalog; older systems use the light ICNS fallback. Packaging
-on macOS requires Xcode 26+ and verifies the catalog alongside the code signature.
+on macOS requires a macOS 26+ build host with Xcode 26+ and verifies the catalog
+alongside the code signature. Native UI and shell acceptance still runs on
+macOS 15; package install/reinstall acceptance runs on macOS 26 ARM64 and Intel.
 
 The optional `anyq-panel` application observes one existing local queue through
 its daemon. It provides topics, current tasks, occupied/free slots, full task

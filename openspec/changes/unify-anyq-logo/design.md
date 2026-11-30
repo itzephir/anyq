@@ -32,6 +32,10 @@ lifecycle; changing the approved personal-project design foundation.
   and retains the light ICNS fallback. macOS packaging requires Xcode 26+ and
   verifies the signed catalog's appearance variants instead of silently shipping
   a fallback-only package. Other platform packages retain their standard icon formats.
+- Build and accept ARM64/Intel macOS packages on macOS 26, whose system
+  frameworks match Icon Composer. Keep the existing macOS 15 native UI and
+  shell matrices. Newer Xcode's icon compiler crashes on the macOS 15 host
+  framework overrides; an SDK version check alone does not prevent that mismatch.
 - Provide explicit generate and check commands. Check compares temporary generated
   files with tracked derivatives and never accepts changes. CI runs check using
   the existing Node and pinned Tauri tooling.
