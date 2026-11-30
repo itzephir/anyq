@@ -48,7 +48,25 @@ CLI 2.12.6 includes the upstream [Icon Composer null-stdin fix](https://github.c
 The previous pinned CLI inherited a closed stdin, which reproduced `Bad file
 descriptor` even with a valid control document. The patched CLI builds normally.
 
-Current-head remote package and screenshot verification remain pending.
+[CI run 46421068034, attempt 3](https://github.com/itzephir/anyq/actions/runs/46421068034/attempts/3)
+passed for functional head `1ee0291`, including the aggregate `CI passed` gate:
+
+- Native integration and all 54 screenshot verifications passed on Linux,
+  macOS and Windows against the reviewed goldens.
+- All three operating systems passed native Ctrl+C and queue/daemon integration.
+- Linux and Windows package installation/removal/reinstallation passed.
+- Both macOS 26 ARM64 and Intel packages passed signature/catalog validation,
+  native menu Quit, retained-owner checks and two installation cycles. Both
+  installed catalogs passed the light/dark palette and shared-geometry checks.
+- All five native shell profiles passed, including GNOME Wayland in two clean
+  sessions. That job needed retries after an Ubuntu mirror download stall and
+  a transient viewport-initialization failure; successful jobs were retained.
+- Website, lint, all five CLI distributions and the complete distribution set
+  passed.
+
 The macOS 15 host cannot run the newer Icon Composer runtime reliably; package
-builders now use macOS 26 ARM64/Intel while native UI/shell acceptance retains
-macOS 15. No comparison threshold, golden mask or required check was weakened.
+builders use macOS 26 ARM64/Intel while native UI/shell acceptance retains
+macOS 15. The native adapter reads application-owned Accessibility status-item
+bounds on macOS 26, where Control Center hosts their windows, and still performs
+the actual menu click. No comparison threshold, golden mask or required check
+was weakened.
