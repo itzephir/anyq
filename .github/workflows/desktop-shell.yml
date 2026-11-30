@@ -67,7 +67,11 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-        run: dbus-run-session -- xvfb-run -a -s '-screen 0 3840x2160x24 -dpi 96 +extension GLX' bash tooling/desktop/native/gnome_session.sh
+        run: |
+          set -euo pipefail
+          for session in first second; do
+            dbus-run-session -- xvfb-run -a -s '-screen 0 3840x2160x24 -dpi 96 +extension GLX' bash tooling/desktop/native/gnome_session.sh "desktop-shell-results/$session"
+          done
       - name: Real macOS menu bar and display scenarios
         if: runner.os == 'macOS'
         run: python tooling/test_desktop_shell.py --cli target/debug/anyq --panel target/debug/anyq-panel --profile macos
