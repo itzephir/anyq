@@ -38,6 +38,41 @@ static NSArray *windows(pid_t pid) {
     return result;
 }
 
+static id attribute(AXUIElementRef element, CFStringRef name) {
+    CFTypeRef value = NULL;
+    AXUIElementCopyAttributeValue(element, name, &value);
+    return CFBridgingRelease(value);
+}
+
+static BOOL matchesMonitor(CGRect frame, NSDictionary *monitor) {
+    if (!monitor) return YES;
+    CGRect bounds = CGRectMake([monitor[@"x"] doubleValue], [monitor[@"y"] doubleValue], [monitor[@"width"] doubleValue], [monitor[@"height"] doubleValue]);
+    return CGRectContainsPoint(bounds, CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)));
+}
+
+static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor) {
+    AXUIElementRef application = AXUIElementCreateApplication(pid);
+    id extras = attribute(application, kAXExtrasMenuBarAttribute);
+    CFRelease(application);
+    if (!extras) return nil;
+
+    NSArray *items = attribute((__bridge AXUIElementRef)extras, kAXChildrenAttribute);
+    for (id item in items) {
+        AXUIElementRef element = (__bridge AXUIElementRef)item;
+        if (![attribute(element, kAXRoleAttribute) isEqual:(__bridge NSString *)kAXMenuBarItemRole]) continue;
+        id position = attribute(element, kAXPositionAttribute);
+        id size = attribute(element, kAXSizeAttribute);
+        if (!position || !size) continue;
+        CGPoint point;
+        CGSize dimensions;
+        if (!AXValueGetValue((__bridge AXValueRef)position, kAXValueCGPointType, &point) || !AXValueGetValue((__bridge AXValueRef)size, kAXValueCGSizeType, &dimensions)) continue;
+        CGRect frame = { point, dimensions };
+        if (dimensions.width <= 0 || dimensions.width > 100 || dimensions.height <= 0 || dimensions.height > 100 || !matchesMonitor(frame, monitor)) continue;
+        return @{ @"x":@(point.x), @"y":@(point.y), @"width":@(dimensions.width), @"height":@(dimensions.height), @"source":@"accessibility" };
+    }
+    return nil;
+}
+
 static void key(CGKeyCode code, CGEventFlags flags) {
     for (int down = 1; down >= 0; down--) {
         CGEventRef event = CGEventCreateKeyboardEvent(NULL, code, down);
@@ -75,12 +110,14 @@ static id perform(NSDictionary *command) {
         return @NO;
     }
     if ([action isEqual:@"tray"]) {
+        // macOS 26 hosts status-item windows in Control Center. Accessibility
+        // retains the item's application ownership and global click bounds.
+        NSDictionary *item = statusItem([command[@"pid"] intValue], command[@"monitor"]);
+        if (item) return item;
+
         for (NSDictionary *window in windows([command[@"pid"] intValue])) {
-            NSDictionary *monitor = command[@"monitor"];
-            double x = [window[@"x"] doubleValue] + [window[@"width"] doubleValue] / 2;
-            double y = [window[@"y"] doubleValue] + [window[@"height"] doubleValue] / 2;
-            BOOL matches = !monitor || (x >= [monitor[@"x"] doubleValue] && x < [monitor[@"x"] doubleValue] + [monitor[@"width"] doubleValue] && y >= [monitor[@"y"] doubleValue] && y < [monitor[@"y"] doubleValue] + [monitor[@"height"] doubleValue]);
-            if (matches && [window[@"layer"] intValue] >= 20 && [window[@"width"] intValue] <= 100 && [window[@"height"] intValue] <= 100) return window;
+            CGRect frame = CGRectMake([window[@"x"] doubleValue], [window[@"y"] doubleValue], [window[@"width"] doubleValue], [window[@"height"] doubleValue]);
+            if (matchesMonitor(frame, command[@"monitor"]) && [window[@"layer"] intValue] >= 20 && frame.size.width <= 100 && frame.size.height <= 100) return window;
         }
         return [NSNull null];
     }
