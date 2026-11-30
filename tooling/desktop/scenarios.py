@@ -7,6 +7,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+import scrollbar_scenarios
 from driver import Driver
 from fixtures import (
     Fixtures,
@@ -90,6 +91,7 @@ def run(cli, panel, home, output, configuration):
         ui(
             "[...document.querySelectorAll('[data-topic]')].find(el=>el.querySelector('.topic-name').textContent==='cpu').click();"
         )
+        scrollbar_scenarios.run(driver, configuration)
         driver.click('[data-task="1"]')
         driver.wait(
             "return JSON.stringify([...document.querySelectorAll('.resource-tags > span')].map(el=>el.textContent)) === '[\"cpu\",\"repo\"]';"

@@ -16,7 +16,7 @@ zero changed pixels, including between independent runs. Verify fails for missin
 or different PNGs without updating them. Generate creates review artifacts only:
 
 ```sh
-gh workflow run website-ui.yml --ref codex/unify-anyq-logo -f mode=generate
+gh workflow run ci.yml --ref codex/unify-anyq-logo -f website_goldens=true
 ```
 
 Review generated PNGs before committing them. The normal CI gate always verifies.

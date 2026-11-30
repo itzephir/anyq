@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      website_goldens:
+        description: Generate deterministic native website screenshot review artifacts
+        type: boolean
+        default: false
       desktop_goldens:
         description: Generate deterministic native screenshot review artifacts
         type: boolean
@@ -16,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   lint:
-    if: github.event_name != 'workflow_dispatch' || !inputs.desktop_goldens
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
     name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -48,7 +52,7 @@ jobs:
       - run: npx prettier --check 'apps/desktop/ui/**/*.{html,css,js,json}' apps/desktop/tauri.conf.json tests/desktop/config.json
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
   build-and-unit-tests:
-    if: github.event_name != 'workflow_dispatch' || !inputs.desktop_goldens
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
     name: Build & unit tests (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -63,7 +67,7 @@ jobs:
       - run: cargo build --workspace --locked
       - run: cargo test --workspace --lib --bins --exclude anyq-queue-sqlite --exclude anyq-config-file --locked
   integration-tests:
-    if: github.event_name != 'workflow_dispatch' || !inputs.desktop_goldens
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
     name: Integration tests (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -112,23 +116,28 @@ jobs:
       - run: python examples/shell.py
 
   desktop:
-    if: github.event_name != 'workflow_dispatch' || !inputs.desktop_goldens
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
     uses: ./.github/workflows/desktop.yml
   website-ui:
-    if: github.event_name != 'workflow_dispatch' || !inputs.desktop_goldens
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
     uses: ./.github/workflows/website-ui.yml
     with:
       mode: verify
+  website-goldens:
+    if: github.event_name == 'workflow_dispatch' && inputs.website_goldens
+    uses: ./.github/workflows/website-ui.yml
+    with:
+      mode: generate
   desktop-goldens:
     if: github.event_name == 'workflow_dispatch' && inputs.desktop_goldens
     uses: ./.github/workflows/desktop-ui.yml
     with:
       mode: generate
   distribution:
-    if: github.event_name != 'workflow_dispatch' || !inputs.desktop_goldens
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
     uses: ./.github/workflows/distribution.yml
   website:
-    if: github.event_name != 'workflow_dispatch' || !inputs.desktop_goldens
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
