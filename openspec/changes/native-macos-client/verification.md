@@ -23,8 +23,13 @@ daemon identity and every task/topic row were preserved. The rollback copy is
 
 All required local checks passed, including warnings-denied Swift production/test
 builds, workspace Clippy/tests, all 35 Ctrl+C cases, architecture, Python lint,
-strict OpenSpec and diff checks. The ordinary PR CI verifies the new tracked PNGs
-and retains all required cross-platform categories.
+strict OpenSpec and diff checks. Ordinary [CI run 46762496526](https://github.com/itzephir/anyq/actions/runs/46762496526)
+passed the required **CI passed** gate on `7d90cbd`, verifying the tracked PNGs and
+every required cross-platform category. The unchanged GNOME fixture passed on
+one focused retry after its second initial window resize lagged behind the
+requested viewport; no code or comparison settings were changed for that retry.
+This final task/evidence edit changes documentation only; branch protection still
+requires its automatic CI rerun before a later merge.
 
 ## Native design and interaction
 

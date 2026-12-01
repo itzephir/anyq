@@ -48,5 +48,5 @@ Command-Q SHALL close the client's interface windows while preserving its Dock p
 
 #### Scenario: Explicit compact Quit
 - **WHEN** the user chooses Quit in the compact summary
-- **THEN** the graphical application exits and removes its Dock and menu-bar presence
+- **THEN** the graphical application and observation helper exit and the menu-bar icon disappears
 - **AND** the independent daemon and all registered, running and queued tasks remain unchanged

@@ -25,4 +25,4 @@
 ## 5. Separate window dismissal from application exit
 
 - [x] 5.1 Make Command-Q close the interface windows while keeping the regular Dock application, menu-bar popover, helper and daemon running; provide a localized explicit Quit action in the compact footer and verify both paths through real OS input in test and production bundles.
-- [ ] 5.2 Review deterministic replacement compact screenshots in both themes, run required checks and CI, update the PR and install the app while preserving the running owner and queue.
+- [x] 5.2 Review deterministic replacement compact screenshots in both themes, run required checks and CI, update the PR and install the app while preserving the running owner and queue.
