@@ -12,7 +12,7 @@ See proposal.md. The existing observation controller is framework independent. P
 
 ## Decisions
 
-- SwiftUI supplies views; AppKit owns NSWindow, NSStatusItem, a transient NSPopover, menus and the file picker. The status item never retains a menu: right-click presents NSMenu explicitly, avoiding macOS 27 menu interception. Escape and click-away close the popover.
+- SwiftUI supplies views; AppKit owns NSWindow, NSStatusItem, a transient NSPopover, menus and the file picker. The status item never retains a menu: right-click presents NSMenu explicitly, avoiding macOS 27 menu interception. Escape and click-away close the popover. Its 320-point width and intrinsic SwiftUI content height avoid blank vertical padding; compact one-topic, empty and error states have explicit native geometry and screenshot coverage.
 - Extract Controller, session, preference parsing and presentation into desktop/impl/runtime. Both composition roots inject existing typed ports. This keeps stale/generation/deadline behavior identical.
 - Use a bundled Rust helper process with bounded JSONL transport and named observation/preference/autolaunch messages. A C ABI was considered but would introduce unsafe lifetime handling and a separate ABI. Transport routing is an outer adapter, never a replacement for typed business contracts. No human CLI output is parsed.
 - The helper retains its immutable owner executable before observing and handles daemon start/run without initializing SwiftUI. The Swift application closes the helper input on termination and never stops the daemon.

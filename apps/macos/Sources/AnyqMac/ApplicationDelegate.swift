@@ -39,13 +39,15 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         }
         popover.behavior = .transient
         popover.delegate = self
-        popover.contentSize = NSSize(width: 360, height: 400)
-        popover.contentViewController = NSHostingController(rootView: CompactView(
+        let compact = NSHostingController(rootView: CompactView(
             store: store,
             open: { [weak self] topic in self?.showMain(topic: topic) },
             settings: { [weak self] in self?.showSettings() },
             quit: { NSApp.terminate(nil) }
-        ).frame(width: 360, height: 400))
+        ))
+        compact.sizingOptions = [.intrinsicContentSize]
+        popover.contentViewController = compact
+        resizeCompact()
         store.onState = { [weak self] in self?.updatePresentation() }
         updatePresentation()
         store.connect()
@@ -69,6 +71,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     func togglePopover() {
         guard let button = statusItem.button else { return }
         if popover.isShown { popover.performClose(nil) } else {
+            resizeCompact()
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
@@ -131,7 +134,17 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationWillTerminate(_ notification: Notification) { store.stop() }
 
+    func resizeCompact() {
+        guard let view = popover.contentViewController?.view else { return }
+        view.invalidateIntrinsicContentSize()
+        view.layoutSubtreeIfNeeded()
+        let size = view.fittingSize
+        let content = NSSize(width: 320, height: ceil(size.height))
+        if popover.contentSize != content { popover.contentSize = content }
+    }
+
     private func updatePresentation() {
+        DispatchQueue.main.async { [weak self] in self?.resizeCompact() }
         statusItem.button?.toolTip = "anyq · \(store.text(store.status)) · \(store.state?.snapshot?.running ?? 0) / \(store.state?.snapshot?.queued ?? 0)"
         guard renderedPreferences != store.preferences else { return }
         renderedPreferences = store.preferences

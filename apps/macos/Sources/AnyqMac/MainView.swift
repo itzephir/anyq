@@ -30,13 +30,15 @@ struct MainView: View {
                     }
                 } else {
                     VStack(spacing: 0) {
-                        HStack {
+                        VStack(spacing: 8) {
+                            TextField(store.text("search_topics"), text: $store.topicSearch)
+                                .textFieldStyle(.roundedBorder).accessibilityIdentifier("topic-search")
                             Picker(store.text("topics"), selection: $store.selectedTopic) {
                                 Text(store.text("all_topics")).tag(nil as String?)
-                                ForEach(store.state?.snapshot?.topics ?? []) { topic in
+                                ForEach(store.topics) { topic in
                                     Text(topic.name).tag(Optional(topic.name))
                                 }
-                            }.accessibilityIdentifier("topic-picker")
+                            }.accessibilityElement(children: .contain).accessibilityIdentifier("topic-picker")
                         }.padding(12)
                         Divider()
                         QueueView(store: store)

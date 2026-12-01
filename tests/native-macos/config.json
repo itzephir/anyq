@@ -129,6 +129,98 @@
       ],
       "topic": null,
       "task": null
+    },
+    {
+      "id": "compact-one-light",
+      "theme": "light",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240
+    },
+    {
+      "id": "compact-one-dark",
+      "theme": "dark",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240
+    },
+    {
+      "id": "compact-missing-dark-ru",
+      "theme": "dark",
+      "surface": "compact",
+      "language": "ru",
+      "fixture": "missing",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 280
+    },
+    {
+      "id": "compact-empty-light",
+      "theme": "light",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "empty",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240
     }
-  ]
+  ],
+  "fixtures": {
+    "compact_one": {
+      "file": "compact-one.db",
+      "kind": "queue",
+      "commands": [
+        [
+          "topic",
+          "create",
+          "test-topic",
+          "-c",
+          "1"
+        ],
+        [
+          "task",
+          "create",
+          "test-a",
+          "-t",
+          "test-topic"
+        ],
+        [
+          "task",
+          "create",
+          "test-b",
+          "-t",
+          "test-topic"
+        ],
+        [
+          "task",
+          "create",
+          "test-c",
+          "-t",
+          "test-topic"
+        ]
+      ]
+    }
+  }
 }

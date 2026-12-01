@@ -8,14 +8,19 @@ struct TopicSidebar: View {
             Text(store.text("topics")).font(.headline).padding(.top, 16)
             TextField(store.text("search_topics"), text: $store.topicSearch)
                 .textFieldStyle(.roundedBorder).accessibilityIdentifier("topic-search")
-            List(selection: $store.selectedTopic) {
-                Text(store.text("all_topics")).tag(nil as String?)
+            List(selection: Binding<TopicSelection?>(
+                get: { store.selectedTopic.map(TopicSelection.topic) ?? .all },
+                set: { choice in
+                    if case .topic(let name) = choice { store.selectedTopic = name } else { store.selectedTopic = nil }
+                }
+            )) {
+                Text(store.text("all_topics")).tag(TopicSelection.all).accessibilityIdentifier("all-topics")
                 ForEach(store.topics) { topic in
                     HStack {
                         Text(topic.name).lineLimit(1)
                         Spacer()
                         Text("\(topic.running)/\(topic.capacity)").font(PanelStyle.mono).foregroundStyle(.secondary)
-                    }.tag(Optional(topic.name)).help("\(store.text("queued")): \(topic.queued)")
+                    }.tag(TopicSelection.topic(topic.name)).accessibilityIdentifier("topic-" + topic.name).help("\(store.text("queued")): \(topic.queued)")
                 }
             }.listStyle(.sidebar).accessibilityIdentifier("topic-list")
             if store.topics.isEmpty {

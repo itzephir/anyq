@@ -24,6 +24,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: native-swiftui
+          cache-on-failure: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -57,6 +58,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: native-package-${{ matrix.os }}
+          cache-on-failure: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

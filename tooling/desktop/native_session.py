@@ -92,7 +92,10 @@ class NativeSession:
             result = self.call(action, **values)
             if predicate(result):
                 return result
-            assert time.monotonic() < deadline, (action, result)
+            if time.monotonic() >= deadline:
+                if sys.platform == "darwin" and action == "ax-rect":
+                    self.call("ax-tree", pid=values["pid"])
+                raise AssertionError((action, result))
             time.sleep(0.05)
 
     def click_tray(self, pid, right=False, monitor=None):

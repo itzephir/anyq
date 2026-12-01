@@ -27,6 +27,7 @@ final class NativeTestDriver {
         busy = true
         let store = application.store
         switch action {
+        case "toggle_compact": application.togglePopover()
         case "show_main": application.showMain()
         case "close_main": application.mainWindow.close()
         case "show_settings": application.showSettings()
@@ -77,6 +78,7 @@ final class NativeTestDriver {
         let result: [String: Any] = [
             "id": id, "pid": ProcessInfo.processInfo.processIdentifier,
             "popover": application.popover.isShown,
+            "compact_size": ["width": application.popover.contentSize.width, "height": application.popover.contentSize.height],
             "main": rect(application.mainWindow), "settings": rect(application.settingsWindow),
             "compact": application.popover.isShown ? rect(application.popover.contentViewController?.view.window) : NSNull(),
             "topic": application.store.selectedTopic as Any? ?? NSNull(),

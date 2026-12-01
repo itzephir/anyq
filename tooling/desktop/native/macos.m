@@ -101,9 +101,29 @@ static id findIdentifier(AXUIElementRef element, NSString *identifier, NSUIntege
     return nil;
 }
 
+static void accessibilityTree(AXUIElementRef element, NSMutableArray *result, NSUInteger depth) {
+    if (depth > 40 || result.count > 5000) return;
+    NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{ @"depth":@(depth) }];
+    for (NSString *key in @[@"AXRole", @"AXIdentifier", @"AXTitle", @"AXDescription", @"AXHidden"]) {
+        id value = attribute(element, (__bridge CFStringRef)key);
+        if ([value isKindOfClass:NSString.class] || [value isKindOfClass:NSNumber.class]) item[key] = value;
+    }
+    [result addObject:item];
+    for (id child in attribute(element, kAXChildrenAttribute)) {
+        accessibilityTree((__bridge AXUIElementRef)child, result, depth + 1);
+    }
+}
+
 static id perform(NSDictionary *command) {
     NSString *action = command[@"action"];
     if ([action isEqual:@"capabilities"]) return @{ @"input":@(CGPreflightPostEventAccess()), @"capture":@(CGPreflightScreenCaptureAccess()), @"screens":@(NSScreen.screens.count) };
+    if ([action isEqual:@"ax-tree"]) {
+        AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
+        NSMutableArray *result = [NSMutableArray array];
+        accessibilityTree(application, result, 0);
+        CFRelease(application);
+        return result;
+    }
     if ([action isEqual:@"ax-rect"]) {
         AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
         id found = findIdentifier(application, command[@"identifier"], 0);

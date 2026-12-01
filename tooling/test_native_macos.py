@@ -128,7 +128,9 @@ def integration(application, native, fixtures, database, config):
     owner = fixtures.call(["daemon", "status"], database)
     state = application.call()["state"]
     assert state["snapshot"] == config["fixtures"]["primary"]["expected_snapshot"]
-    application.call("configure", width=900, height=600, topic="cpu")
+    application.call("configure", width=900, height=600, topic=None)
+    click_identifier(native, application, "topic-cpu")
+    application.wait(lambda value: value["topic"] == "cpu")
     search = click_identifier(native, application, "task-search")
     native.call("type", text="release")
     application.wait(lambda value: value["task_search"] == "release")
@@ -204,6 +206,7 @@ def run(options):
     output.mkdir(parents=True, exist_ok=True)
     configuration = json.loads(Path("tests/desktop/config.json").read_text())
     visual = json.loads(Path("tests/native-macos/config.json").read_text())
+    configuration["fixtures"].update(visual["fixtures"])
     screenshots = Screenshots(
         output, options.goldens.resolve(), options.mode, visual["comparison"]
     )
@@ -268,6 +271,10 @@ def run(options):
                         ]
                     ]
                     assert rect is not None
+                    if case["surface"] == "compact":
+                        assert rect["width"] == 320
+                        assert rect["height"] == result["compact_size"]["height"]
+                        assert 100 < rect["height"] <= case.get("max_height", 340), rect
                     # Keep the cursor outside every captured surface.
                     native.call("click", x=40, y=750) if case[
                         "surface"

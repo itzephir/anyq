@@ -88,13 +88,11 @@ def run(options):
                     native.wait("focus", pid=application.pid)
                     native.key("close")
                     native.click_tray(application.pid)
-                    native.wait(
-                        "windows",
-                        predicate=lambda windows: any(
-                            300 < window["width"] < 450 and window["height"] > 250
-                            for window in windows
-                        ),
-                        pid=application.pid,
+                    compact = native.wait(
+                        "ax-rect", pid=application.pid, identifier="compact-content"
+                    )
+                    assert compact["width"] == 320 and 100 < compact["height"] < 340, (
+                        compact
                     )
                     native.key("escape")
                     native.click_tray(application.pid, right=True)
