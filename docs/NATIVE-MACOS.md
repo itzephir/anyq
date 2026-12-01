@@ -82,7 +82,12 @@ acceptance rejects its environment-control string. Native input/capture requires
 a disposable graphical CI session with the existing Accessibility/Screen Capture
 permissions. The test config fixes fixtures, clock, timezone, theme, language,
 viewport, topic/task selection, empty search, initial scroll and cleared focus.
-Every screenshot uses displayed WindowServer pixels at native scale. Two
+The compact panel uses its intrinsic content height at a 320-point width, including
+one-topic, empty and error-state coverage. Every screenshot uses displayed
+WindowServer pixels at native scale. A test-owned opaque background window fixes
+the pixels behind translucent native chrome without changing system settings or
+masking any captured application pixels. Interaction runs separately from visual
+fixtures; either suite failing still fails the required category. Two
 independent clean launches must match before verify or generate succeeds.
 Comparison uses the existing pixelmatch threshold 0.01 with antialiasing excluded,
 zero changed pixels and no masks. Actual/repeat/difference PNGs are retained.

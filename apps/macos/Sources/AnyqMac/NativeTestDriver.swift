@@ -9,11 +9,20 @@ final class NativeTestDriver {
     private let directory: URL
     private var timer: Timer?
     private var busy = false
+    private let backdrop: NSWindow
 
     init?(application: ApplicationDelegate) {
         guard let path = ProcessInfo.processInfo.environment["ANYQ_MACOS_TEST_CONTROL"] else { return nil }
         self.application = application
         directory = URL(fileURLWithPath: path, isDirectory: true)
+        // Own the pixels behind translucent native chrome without changing system settings.
+        backdrop = NSWindow(contentRect: NSScreen.screens[0].frame, styleMask: .borderless, backing: .buffered, defer: false)
+        let rgb = UInt32(ProcessInfo.processInfo.environment["ANYQ_MACOS_TEST_BACKDROP"] ?? "e6e9ed", radix: 16)!
+        backdrop.backgroundColor = NSColor(srgbRed: Double((rgb >> 16) & 255) / 255, green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255, alpha: 1)
+        backdrop.isOpaque = true
+        backdrop.ignoresMouseEvents = true
+        backdrop.level = NSWindow.Level(rawValue: -1)
+        backdrop.orderBack(nil)
         timer = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in Task { @MainActor in self?.poll() } }
         RunLoop.main.add(timer!, forMode: .common)
     }
@@ -27,6 +36,7 @@ final class NativeTestDriver {
         busy = true
         let store = application.store
         switch action {
+        case "presentation": break
         case "clear_focus": NSApp.keyWindow?.makeFirstResponder(nil)
         case "toggle_compact": application.togglePopover()
         case "show_main": application.showMain()
@@ -76,9 +86,14 @@ final class NativeTestDriver {
     private func reply(_ id: Any, extra: [String: Any] = [:]) {
         guard let application else { return }
         application.mainWindow.contentView?.layoutSubtreeIfNeeded()
+        let picker = NSApp.windows.compactMap { $0 as? NSOpenPanel }.first { $0.isVisible }
         let result: [String: Any] = [
             "id": id, "pid": ProcessInfo.processInfo.processIdentifier,
             "popover": application.popover.isShown,
+            "file_picker": picker != nil,
+            "picker_sheet": picker?.attachedSheet != nil,
+            "picker_urls": picker?.urls.map(\.path) ?? [],
+            "action_error": application.store.actionError as Any? ?? NSNull(),
             "compact_size": ["width": application.popover.contentSize.width, "height": application.popover.contentSize.height],
             "main": rect(application.mainWindow), "settings": rect(application.settingsWindow),
             "compact": application.popover.isShown ? rect(application.popover.contentViewController?.view.window) : NSNull(),

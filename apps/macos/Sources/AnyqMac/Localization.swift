@@ -8,6 +8,7 @@ enum Localization {
     }
 
     static let english = [
+        "language_en": "English", "language_ru": "Русский",
         "capacity": "Capacity", "queue": "Local queue", "topics": "Topics", "all_topics": "All topics",
         "search_topics": "Find a topic", "search_tasks": "Find a task", "tasks": "Current tasks",
         "running": "Running", "queued": "Queued", "loading": "Connecting…", "live": "Live",
@@ -36,6 +37,7 @@ enum Localization {
     ]
 
     static let russian = [
+        "language_en": "English", "language_ru": "Русский",
         "capacity": "Вместимость", "queue": "Локальная очередь", "topics": "Топики", "all_topics": "Все топики",
         "search_topics": "Найти топик", "search_tasks": "Найти задачу", "tasks": "Текущие задачи",
         "running": "Выполняются", "queued": "В очереди", "loading": "Подключение…", "live": "Подключено",

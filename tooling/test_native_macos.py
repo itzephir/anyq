@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 from PIL import ImageGrab
@@ -18,9 +19,18 @@ from screenshots import Screenshots, changed_pixels
 
 
 class Application:
-    def __init__(self, bundle, directory, environment):
+    def __init__(
+        self,
+        bundle,
+        directory,
+        environment,
+        clock_ms=1735732800000,
+        backdrop_rgb="e6e9ed",
+    ):
         self.directory = directory
         directory.mkdir(parents=True, exist_ok=True)
+        for name in ["request.json", "request.pending", "response.json"]:
+            (directory / name).unlink(missing_ok=True)
         self.identifier = 0
         self.log = (directory / "application.log").open("wb")
         self.process = subprocess.Popen(
@@ -28,7 +38,8 @@ class Application:
             env=environment
             | {
                 "ANYQ_MACOS_TEST_CONTROL": str(directory),
-                "ANYQ_PANEL_TEST_CLOCK": "1735732800000",
+                "ANYQ_PANEL_TEST_CLOCK": str(clock_ms),
+                "ANYQ_MACOS_TEST_BACKDROP": backdrop_rgb,
             },
             stdout=self.log,
             stderr=self.log,
@@ -82,8 +93,13 @@ class Application:
         self.log.close()
 
 
-def click_identifier(native, application, identifier):
-    rect = native.wait("ax-rect", pid=application.process.pid, identifier=identifier)
+def click_identifier(native, application, identifier, role=None):
+    rect = native.wait(
+        "ax-rect",
+        pid=application.process.pid,
+        identifier=identifier,
+        **({"role": role} if role else {}),
+    )
     native.call(
         "click", x=rect["x"] + rect["width"] / 2, y=rect["y"] + rect["height"] / 2
     )
@@ -159,13 +175,22 @@ def integration(application, native, fixtures, database, config):
     native.wait("menu-open", pid=application.process.pid)
     native.key("escape")
     application.call("show_settings")
-    click_identifier(native, application, "automatic-source")
+    click_identifier(native, application, "automatic-source", role="AXCheckBox")
     click_identifier(native, application, "choose-database")
+    application.wait(lambda value: value["file_picker"], action="presentation")
     native.key("go")
+    application.wait(lambda value: value["picker_sheet"], action="presentation")
     native.call("type", text=str(database))
     native.key("enter")
+    application.wait(
+        lambda value: value["file_picker"]
+        and not value["picker_sheet"]
+        and str(database) in value["picker_urls"],
+        action="presentation",
+    )
     native.key("enter")
-    click_identifier(native, application, "save-preferences")
+    application.wait(lambda value: not value["file_picker"], action="presentation")
+    click_identifier(native, application, "save-preferences", role="AXButton")
     application.wait(
         lambda value: value["settings"] is None
         and value["state"]["preferences"]["database_override"] is not None
@@ -200,6 +225,27 @@ def integration(application, native, fixtures, database, config):
     )
 
 
+def run_integration(options, output, configuration, native):
+    home = output / "integration-fixture"
+    if home.exists():
+        shutil.rmtree(home)
+    fixtures = Fixtures(options.cli.resolve(), home, configuration)
+    application = None
+    try:
+        database = fixtures.create("primary")
+        application = Application(
+            options.app.resolve(),
+            output / "integration-control",
+            fixtures.environment,
+            clock_ms=configuration["clock_ms"],
+        )
+        integration(application, native, fixtures, database, configuration)
+    finally:
+        if application:
+            application.stop()
+        fixtures.stop()
+
+
 def run(options):
     assert sys.platform == "darwin"
     output = options.output.resolve()
@@ -213,8 +259,14 @@ def run(options):
     native = NativeSession(output)
     capabilities = native.call("capabilities")
     assert capabilities["input"] and capabilities["capture"], capabilities
+    failures = []
     try:
-        for index, case in enumerate(visual["cases"]):
+        try:
+            run_integration(options, output, configuration, native)
+        except Exception as error:
+            failures.append(f"Native interaction failed: {error}")
+            (output / "integration-failure.txt").write_text(traceback.format_exc())
+        for case in visual["cases"]:
             captures = []
             for repetition in range(2):
                 home = output / "fixture"
@@ -231,17 +283,12 @@ def run(options):
                         f'theme = "{case["theme"]}"\nlanguage = "{case["language"]}"\n'
                     )
                     application = Application(
-                        options.app.resolve(), output / "control", fixtures.environment
+                        options.app.resolve(),
+                        output / "control",
+                        fixtures.environment,
+                        clock_ms=visual["clock_ms"],
+                        backdrop_rgb=visual["backdrop_rgb"],
                     )
-                    if index == 0 and repetition == 0:
-                        integration(
-                            application, native, fixtures, database, configuration
-                        )
-                        application.call(
-                            "save_preferences",
-                            theme=case["theme"],
-                            language=case["language"],
-                        )
                     application.call(
                         "configure",
                         width=case["viewport"][0],
@@ -252,10 +299,12 @@ def run(options):
                     application.wait(
                         lambda value: value["topic"] == case["topic"]
                         and value["task"] == case["task"]
+                        and [value["main"]["width"], value["main"]["height"]]
+                        == case["viewport"]
                     )
                     if case["surface"] == "compact":
                         application.call("close_main")
-                        native.click_tray(application.process.pid)
+                        application.call("toggle_compact")
                         application.wait(lambda value: value["popover"])
                     elif case["surface"] == "settings":
                         application.call("show_settings")
@@ -271,6 +320,7 @@ def run(options):
                         ]
                     ]
                     assert rect is not None
+                    assert rect["scale"] == visual["native_scale"], rect
                     if case["surface"] == "compact":
                         assert rect["width"] == 320
                         assert rect["height"] == result["compact_size"]["height"]
@@ -293,7 +343,12 @@ def run(options):
                 f"Native SwiftUI {case['id']}: two independent captures compared",
                 flush=True,
             )
-        screenshots.finish()
+        try:
+            screenshots.finish()
+        except AssertionError as error:
+            failures.append(str(error))
+        if failures:
+            raise AssertionError("\n".join(failures))
     finally:
         native.stop()
 

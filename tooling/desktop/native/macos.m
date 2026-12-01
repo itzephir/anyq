@@ -83,9 +83,9 @@ static void key(CGKeyCode code, CGEventFlags flags) {
     }
 }
 
-static id findIdentifier(AXUIElementRef element, NSString *identifier, NSUInteger depth) {
+static id findIdentifier(AXUIElementRef element, NSString *identifier, NSString *role, NSUInteger depth) {
     if (depth > 40) return nil;
-    if ([attribute(element, CFSTR("AXIdentifier")) isEqual:identifier]) {
+    if ([attribute(element, CFSTR("AXIdentifier")) isEqual:identifier] && (!role || [attribute(element, kAXRoleAttribute) isEqual:role])) {
         id position = attribute(element, kAXPositionAttribute);
         id size = attribute(element, kAXSizeAttribute);
         CGPoint point;
@@ -96,7 +96,7 @@ static id findIdentifier(AXUIElementRef element, NSString *identifier, NSUIntege
     }
     NSArray *children = attribute(element, kAXChildrenAttribute);
     for (id child in children) {
-        id found = findIdentifier((__bridge AXUIElementRef)child, identifier, depth + 1);
+        id found = findIdentifier((__bridge AXUIElementRef)child, identifier, role, depth + 1);
         if (found) return found;
     }
     return nil;
@@ -127,7 +127,7 @@ static id perform(NSDictionary *command) {
     }
     if ([action isEqual:@"ax-rect"]) {
         AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
-        id found = findIdentifier(application, command[@"identifier"], 0);
+        id found = findIdentifier(application, command[@"identifier"], command[@"role"], 0);
         CFRelease(application);
         return found ?: [NSNull null];
     }

@@ -16,7 +16,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             Form {
                 Section(store.text("database")) {
-                    Toggle(store.text("automatic"), isOn: $automatic).accessibilityIdentifier("automatic-source")
+                    Toggle(store.text("automatic"), isOn: $automatic).toggleStyle(.checkbox).accessibilityIdentifier("automatic-source")
                     HStack {
                         TextField(store.text("path"), text: $path).font(PanelStyle.mono)
                             .disabled(automatic).accessibilityIdentifier("database-path")
@@ -34,8 +34,8 @@ struct SettingsView: View {
                         ForEach(["system", "light", "dark"], id: \.self) { Text(store.text($0)).tag($0) }
                     }.accessibilityIdentifier("theme-choice")
                     Picker(store.text("language"), selection: $language) {
-                        Text("English").tag("en")
-                        Text("Русский").tag("ru")
+                        Text(store.text("language_en")).tag("en")
+                        Text(store.text("language_ru")).tag("ru")
                     }.accessibilityIdentifier("language-choice")
                 }
                 Section {
