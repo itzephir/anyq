@@ -87,27 +87,27 @@ final class NativeTestDriver {
         guard let application else { return }
         application.mainWindow.contentView?.layoutSubtreeIfNeeded()
         let picker = NSApp.windows.compactMap { $0 as? NSOpenPanel }.first { $0.isVisible }
-        let result: [String: Any] = [
-            "id": id, "pid": ProcessInfo.processInfo.processIdentifier,
-            "helper_pid": application.store.helperPID as Any? ?? NSNull(),
-            "popover": application.popover.isShown,
-            "file_picker": picker != nil,
-            "picker_sheet": picker?.attachedSheet != nil,
-            "picker_urls": picker?.urls.map(\.path) ?? [],
-            "action_error": application.store.actionError as Any? ?? NSNull(),
-            "autolaunch": application.store.autolaunch as Any? ?? NSNull(),
-            "autolaunch_error": application.store.autolaunchError as Any? ?? NSNull(),
-            "autolaunch_pending": application.store.autolaunchPending,
-            "compact_size": ["width": application.popover.contentSize.width, "height": application.popover.contentSize.height],
-            "main": rect(application.mainWindow), "settings": rect(application.settingsWindow),
-            "compact": application.popover.isShown ? rect(application.popover.contentViewController?.view.window) : NSNull(),
-            "topic": application.store.topic?.name as Any? ?? NSNull(),
-            "visible_tasks": application.store.tasks.map(\.id),
-            "task": application.store.selectedTask as Any? ?? NSNull(),
-            "task_search": application.store.taskSearch,
-            "topic_search": application.store.topicSearch,
-            "status": application.store.status,
-        ].merging(extra) { _, new in new }
+        var result: [String: Any] = ["id": id, "pid": ProcessInfo.processInfo.processIdentifier]
+        result["helper_pid"] = application.store.helperPID as Any? ?? NSNull()
+        result["popover"] = application.popover.isShown
+        result["file_picker"] = picker != nil
+        result["picker_sheet"] = picker?.attachedSheet != nil
+        result["picker_urls"] = picker?.urls.map(\.path) ?? []
+        result["action_error"] = application.store.actionError as Any? ?? NSNull()
+        result["autolaunch"] = application.store.autolaunch as Any? ?? NSNull()
+        result["autolaunch_error"] = application.store.autolaunchError as Any? ?? NSNull()
+        result["autolaunch_pending"] = application.store.autolaunchPending
+        result["compact_size"] = ["width": application.popover.contentSize.width, "height": application.popover.contentSize.height]
+        result["main"] = rect(application.mainWindow)
+        result["settings"] = rect(application.settingsWindow)
+        result["compact"] = application.popover.isShown ? rect(application.popover.contentViewController?.view.window) : NSNull()
+        result["topic"] = application.store.topic?.name as Any? ?? NSNull()
+        result["visible_tasks"] = application.store.tasks.map(\.id)
+        result["task"] = application.store.selectedTask as Any? ?? NSNull()
+        result["task_search"] = application.store.taskSearch
+        result["topic_search"] = application.store.topicSearch
+        result["status"] = application.store.status
+        result.merge(extra) { _, new in new }
         if let data = try? JSONSerialization.data(withJSONObject: result, options: [.sortedKeys]) {
             try? data.write(to: directory.appendingPathComponent("response.json"), options: .atomic)
         }
