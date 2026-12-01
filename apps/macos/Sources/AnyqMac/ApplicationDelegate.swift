@@ -46,7 +46,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         let compact = NSHostingController(rootView: CompactView(
             store: store,
             open: { [weak self] in self?.showMain() },
-            settings: { [weak self] in self?.showSettings() }
+            settings: { [weak self] in self?.showSettings() },
+            quit: { [weak self] in self?.quit(nil) }
         ))
         compact.sizingOptions = [.intrinsicContentSize]
         popover.contentViewController = compact
@@ -105,6 +106,15 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     @objc func openMain(_ sender: Any?) { showMain() }
     @objc func refresh(_ sender: Any?) { store.refresh() }
     @objc func settings(_ sender: Any?) { showSettings() }
+
+    @objc private func closeWindows(_ sender: Any?) {
+        popover.performClose(nil)
+        settingsWindow?.close()
+        mainWindow.close()
+        updateVisibility()
+    }
+
+    @objc private func quit(_ sender: Any?) { NSApp.terminate(sender) }
 
     func showSettings() {
         popover.performClose(nil)
@@ -186,7 +196,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         menu.addItem(item("refresh", action: #selector(refresh(_:)), target: self))
         menu.addItem(item("settings", action: #selector(settings(_:)), target: self))
         menu.addItem(.separator())
-        menu.addItem(item("quit", action: #selector(NSApplication.terminate(_:)), target: NSApp))
+        menu.addItem(item("quit", action: #selector(quit(_:)), target: self))
         return menu
     }
 
@@ -201,7 +211,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         application.addItem(others)
         application.addItem(item("show_all", action: #selector(NSApplication.unhideAllApplications(_:)), target: NSApp))
         application.addItem(.separator())
-        application.addItem(item("quit", action: #selector(NSApplication.terminate(_:)), shortcut: "q", target: NSApp))
+        application.addItem(item("close_window", action: #selector(closeWindows(_:)), shortcut: "q", target: self))
+        application.addItem(item("quit", action: #selector(quit(_:)), target: self))
         let appItem = NSMenuItem(title: "anyq", action: nil, keyEquivalent: "")
         appItem.submenu = application
         bar.addItem(appItem)

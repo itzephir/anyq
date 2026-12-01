@@ -256,6 +256,10 @@ static id perform(NSDictionary *command) {
         NSCAssert(length > 0, @"Cannot inspect owner executable path");
         return [NSString stringWithUTF8String:path];
     }
+    if ([action isEqual:@"application-state"]) {
+        NSRunningApplication *application = [NSRunningApplication runningApplicationWithProcessIdentifier:[command[@"pid"] intValue]];
+        return @{ @"running":@(application && !application.terminated), @"regular":@(application && application.activationPolicy == NSApplicationActivationPolicyRegular), @"active":@(application.active) };
+    }
     if ([action isEqual:@"focus"]) {
         NSRunningApplication *application = [NSRunningApplication runningApplicationWithProcessIdentifier:[command[@"pid"] intValue]];
         if (application.active) return @YES;

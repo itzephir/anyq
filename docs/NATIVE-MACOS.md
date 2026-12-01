@@ -6,8 +6,11 @@ or Control-click presents a native context menu. The menu is presented explicitl
 and is never assigned permanently to the status item, including on macOS 27.
 Escape and clicking outside dismiss the transient popover. Closing the main
 window leaves the menu-bar icon available; Dock activation restores the window.
-Quit terminates the graphical client and its observation helper, preserving the
-daemon and task ownership.
+Command-Q closes the interface windows while keeping the application in the Dock,
+its menu-bar popover, observation helper and daemon running. The compact footer's
+power button offers explicit localized Quit. Explicit Quit in the compact panel,
+application menu or context menu terminates the graphical client and its
+observation helper, preserving the daemon and task ownership.
 
 The interface preserves the existing anyq panel design and approved personal
 product foundation: IBM Plex Sans and Mono, exact semantic colors in both themes,
@@ -78,7 +81,10 @@ shared-runtime regression target during migration.
 
 The required native-macos CI category verifies real SwiftUI controls and OS
 input, source selection with NSOpenPanel, preferences, stale recovery, popup
-left/right clicks, Escape, click-away and stable layout. Production ARM64/Intel
+left/right clicks, Escape, click-away, Command-Q window dismissal, explicit compact
+Quit and stable layout. Native process inspection verifies the regular Dock
+activation policy survives Command-Q, and the popover can still open afterward.
+Production ARM64/Intel
 packages are installed/removed/reinstalled twice while their retained owner and
 all task/topic rows survive. The shared helper also runs real-process boundary
 integration on Linux, macOS and Windows.

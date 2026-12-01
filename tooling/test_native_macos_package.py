@@ -86,7 +86,7 @@ def run(options):
                         assert owner_path.endswith("/anyq-owner"), owner_path
                     assert status == owner_status
                     native.wait("focus", pid=application.pid)
-                    native.key("close")
+                    native.key("quit")
                     native.wait(
                         "windows",
                         pid=application.pid,
@@ -94,6 +94,12 @@ def run(options):
                             window["width"] > 500 for window in windows
                         ),
                     )
+                    assert application.poll() is None
+                    assert native.call("application-state", pid=application.pid)[
+                        "regular"
+                    ]
+                    assert fixtures.call(["daemon", "status"], database) == owner_status
+                    assert queue_fingerprint(database) == before
                     tray = native.click_tray(application.pid)
                     native.wait(
                         "ax-rect", pid=application.pid, identifier="compact-open-window"
@@ -134,11 +140,24 @@ def run(options):
                     assert (
                         tray["y"] <= compact["y"] <= tray["y"] + tray["height"] + 60
                     ), (tray, compact)
-                    native.key("escape")
-                    native.click_tray(application.pid, right=True)
-                    native.wait("menu-open", pid=application.pid)
-                    native.key("end")
-                    native.key("enter")
+                    if cycle == 0:
+                        quit_button = native.wait(
+                            "ax-rect",
+                            pid=application.pid,
+                            identifier="compact-quit",
+                            role="AXButton",
+                        )
+                        native.call(
+                            "click",
+                            x=quit_button["x"] + quit_button["width"] / 2,
+                            y=quit_button["y"] + quit_button["height"] / 2,
+                        )
+                    else:
+                        native.key("escape")
+                        native.click_tray(application.pid, right=True)
+                        native.wait("menu-open", pid=application.pid)
+                        native.key("end")
+                        native.key("enter")
                     assert application.wait(timeout=20) == 0
                     application = None
                     log.close()
@@ -153,7 +172,10 @@ def run(options):
                             "left_click_popover": True,
                             "tray_rect": tray,
                             "compact_window": compact,
-                            "quit_menu": True,
+                            "cmd_q_preserves_dock_and_owner": True,
+                            "explicit_quit": "compact"
+                            if cycle == 0
+                            else "context-menu",
                             "retained_owner": owner_path,
                             "queue_unchanged": True,
                         }

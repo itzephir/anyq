@@ -220,8 +220,14 @@ def integration(application, native, fixtures, database, config):
     assert after == search, (search, after)
     application.call("configure", width=390, height=600, topic="cpu", task=1)
     native.wait("ax-rect", pid=application.process.pid, identifier="topic-picker")
-    application.call("close_main")
-    application.wait(lambda value: value["main"] is None)
+    helper = application.call("presentation")["helper_pid"]
+    native.wait("focus", pid=application.process.pid)
+    native.key("quit")
+    closed = application.wait(lambda value: value["main"] is None)
+    assert closed["helper_pid"] == helper
+    assert native.call("application-state", pid=application.process.pid)["regular"]
+    assert fixtures.call(["daemon", "status"], database) == owner
+    assert queue_fingerprint(database) == before
     native.click_tray(application.process.pid)
     application.wait(lambda value: value["popover"])
     native.key("escape")
@@ -343,6 +349,7 @@ def integration(application, native, fixtures, database, config):
                 "compact_independent_closed_minimized_background": True,
                 "compact_topics_and_return_informational": True,
                 "explicit_open_window": True,
+                "cmd_q_closes_window_keeps_dock_and_helper": True,
                 "file_picker_and_save": True,
                 "stale_recovery": True,
                 "owner_preserved": owner,
@@ -411,6 +418,26 @@ def run_integration(options, output, configuration, native):
         assert queue_fingerprint(unicode_database) == before
         (output / "unicode-identities.json").write_text(
             json.dumps({"distinct_utf8_topic_selection": True, "queue_unchanged": True})
+        )
+        owner = fixtures.call(["daemon", "status"], unicode_database)
+        native.wait("focus", pid=application.process.pid)
+        native.key("quit")
+        application.wait(lambda value: not value["main_visible"])
+        native.click_tray(application.process.pid)
+        application.wait(lambda value: value["popover"] and value["active"])
+        click_identifier(native, application, "compact-quit", role="AXButton")
+        assert application.process.wait(timeout=20) == 0
+        assert fixtures.call(["daemon", "status"], unicode_database) == owner
+        assert queue_fingerprint(unicode_database) == before
+        (output / "quit-lifecycle.json").write_text(
+            json.dumps(
+                {
+                    "compact_quit_exits_client": True,
+                    "owner_preserved": owner,
+                    "queue_unchanged": True,
+                },
+                indent=2,
+            )
         )
     finally:
         if application:
@@ -525,6 +552,18 @@ def run(options):
                         assert rect["width"] == 320
                         assert rect["height"] == result["compact_size"]["height"]
                         assert 100 < rect["height"] <= case.get("max_height", 340), rect
+                        quit_button = native.wait(
+                            "ax-rect",
+                            pid=application.process.pid,
+                            identifier="compact-quit",
+                            role="AXButton",
+                        )
+                        assert all(
+                            rect[axis] <= quit_button[axis]
+                            and quit_button[axis] + quit_button[size]
+                            <= rect[axis] + rect[size]
+                            for axis, size in (("x", "width"), ("y", "height"))
+                        ), (rect, quit_button)
                     native.call("move", **pointer)
                     application.call("clear_focus")
                     identifier = (

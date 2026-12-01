@@ -37,3 +37,16 @@ A normal left click on the macOS menu-bar icon SHALL toggle an anchored transien
 #### Scenario: Informational compact topics
 - **WHEN** the user clicks a compact topic row or presses Return without focusing Open window
 - **THEN** the compact summary remains open and does not open or raise the main window
+
+### Requirement: Separate macOS window dismissal and application exit
+Command-Q SHALL close the client's interface windows while preserving its Dock presence, menu-bar icon, observation helper and daemon. The compact summary SHALL provide a localized explicit Quit action that terminates the graphical client and observation helper without stopping the daemon or changing task ownership.
+
+#### Scenario: Command-Q from the main window
+- **WHEN** the user presses Command-Q with the main window active
+- **THEN** the window closes, the application remains in the Dock, and left-clicking the menu-bar icon still opens the compact summary
+- **AND** the daemon identity and queue contents remain unchanged
+
+#### Scenario: Explicit compact Quit
+- **WHEN** the user chooses Quit in the compact summary
+- **THEN** the graphical application exits and removes its Dock and menu-bar presence
+- **AND** the independent daemon and all registered, running and queued tasks remain unchanged

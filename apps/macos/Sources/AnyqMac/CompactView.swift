@@ -4,6 +4,7 @@ struct CompactView: View {
     @ObservedObject var store: PanelStore
     let open: () -> Void
     let settings: () -> Void
+    let quit: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -53,6 +54,9 @@ struct CompactView: View {
                 Button { store.refresh() } label: { Image(systemName: "arrow.clockwise").font(.system(size: 15)) }
                     .buttonStyle(PanelButtonStyle(icon: true)).accessibilityLabel(store.text("refresh"))
                     .accessibilityIdentifier("compact-refresh")
+                Button(action: quit) { Image(systemName: "power").font(.system(size: 15)) }
+                    .buttonStyle(PanelButtonStyle(icon: true)).accessibilityLabel(store.text("quit"))
+                    .help(store.text("quit")).accessibilityIdentifier("compact-quit")
             }.padding(.top, 12)
         }.padding(.horizontal, 18).padding(.top, 17).padding(.bottom, 14)
             .frame(width: 320).fixedSize(horizontal: false, vertical: true)

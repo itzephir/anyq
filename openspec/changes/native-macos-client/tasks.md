@@ -21,3 +21,8 @@
 - [x] 4.2 Keep compact activation and interaction independent of the main window, including topic rows and keyboard input; verify real OS clicks with the main window closed, minimized and behind another application, and retain an explicit Open window action.
 - [x] 4.3 Run required checks, regenerate and independently verify native screenshots, update the existing PR and install the verified native app without changing the owner or queue.
 - [x] 4.4 Replace slow EC2 Ubuntu mirrors in Linux CI prerequisites with Ubuntu's primary HTTPS archive and verify the same package and native-shell checks on fresh runners.
+
+## 5. Separate window dismissal from application exit
+
+- [ ] 5.1 Make Command-Q close the interface windows while keeping the regular Dock application, menu-bar popover, helper and daemon running; provide a localized explicit Quit action in the compact footer and verify both paths through real OS input in test and production bundles.
+- [ ] 5.2 Review deterministic replacement compact screenshots in both themes, run required checks and CI, update the PR and install the app while preserving the running owner and queue.
