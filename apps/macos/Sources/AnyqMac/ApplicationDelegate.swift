@@ -21,6 +21,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private(set) var lastReopenEvent = ""
     private(set) var lastCompactReturnPID: Int32 = 0
     private(set) var lastCompactFocusAccepted = false
+    private(set) var lastCompactFocusAttemptPID: Int32 = 0
     private(set) var contextMenuTracking = false
     #endif
 
@@ -79,7 +80,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         statusMainRequestedInHandler = false
         #endif
         if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
-            restoreCompactFocus()
+            if popover.isShown { restoreCompactFocus() } else { compactReturnApplication = nil }
             popover.performClose(nil)
             if let button = statusItem.button {
                 #if INTEGRATION_TEST_HOOKS
@@ -106,6 +107,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             compactReturnApplication = previous?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : previous
             #if INTEGRATION_TEST_HOOKS
             lastCompactReturnPID = compactReturnApplication?.processIdentifier ?? 0
+            lastCompactFocusAttemptPID = 0
             #endif
             resizeCompact()
             // Choose the popover as key before activation so AppKit does not restore the main window.
@@ -121,6 +123,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         let previous = compactReturnApplication
         compactReturnApplication = nil
         guard let previous, !previous.isTerminated else { return }
+        #if INTEGRATION_TEST_HOOKS
+        lastCompactFocusAttemptPID = previous.processIdentifier
+        #endif
         NSApp.yieldActivation(to: previous)
         let accepted = previous.activate(from: .current, options: [])
         #if INTEGRATION_TEST_HOOKS
@@ -194,7 +199,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     func popoverDidClose(_ notification: Notification) {
-        compactReturnApplication = nil
+        // AppKit can dismiss the popover before the status-button action.
+        // That action still needs the return target; a new presentation replaces it.
         updateVisibility()
     }
     func windowDidMiniaturize(_ notification: Notification) { updateVisibility() }

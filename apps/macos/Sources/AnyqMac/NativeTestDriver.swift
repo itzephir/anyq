@@ -120,6 +120,7 @@ final class NativeTestDriver {
         result["last_reopen_event"] = application.lastReopenEvent
         result["last_compact_return_pid"] = application.lastCompactReturnPID
         result["last_compact_focus_accepted"] = application.lastCompactFocusAccepted
+        result["last_compact_focus_attempt_pid"] = application.lastCompactFocusAttemptPID
         result["activation_policy"] = NSApp.activationPolicy().rawValue
         result["context_menu_tracking"] = application.contextMenuTracking
         result["file_picker"] = picker != nil
