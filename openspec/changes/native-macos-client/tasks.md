@@ -17,6 +17,6 @@
 
 ## 4. Preserve product design and independent compact interaction
 
-- [ ] 4.1 Restore the existing anyq design system in native main, compact and settings views: semantic palettes, Plex typography, topic usage, summary cards, task table and details; verify both themes and narrow layouts with reviewed native goldens.
-- [ ] 4.2 Keep compact activation and interaction independent of the main window, including topic rows and keyboard input; verify real OS clicks with the main window closed, minimized and behind another application, and retain an explicit Open window action.
+- [x] 4.1 Restore the existing anyq design system in native main, compact and settings views: semantic palettes, Plex typography, topic usage, summary cards, task table and details; verify both themes and narrow layouts with reviewed native goldens.
+- [x] 4.2 Keep compact activation and interaction independent of the main window, including topic rows and keyboard input; verify real OS clicks with the main window closed, minimized and behind another application, and retain an explicit Open window action.
 - [ ] 4.3 Run required checks, regenerate and independently verify native screenshots, update the existing PR and install the verified native app without changing the owner or queue.
