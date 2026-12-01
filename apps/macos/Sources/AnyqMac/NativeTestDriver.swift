@@ -111,6 +111,9 @@ final class NativeTestDriver {
         result["helper_pid"] = application.store.helperPID as Any? ?? NSNull()
         result["popover"] = application.popover.isShown
         result["active"] = NSApp.isActive
+        result["status_action_count"] = application.statusActionCount
+        result["status_event_type"] = application.statusEventType
+        result["context_menu_tracking"] = application.contextMenuTracking
         result["file_picker"] = picker != nil
         result["picker_sheet"] = picker?.attachedSheet != nil
         result["picker_urls"] = picker?.urls.map(\.path) ?? []

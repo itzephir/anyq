@@ -94,7 +94,7 @@ class NativeSession:
             if predicate(result):
                 return result
             if time.monotonic() >= deadline:
-                if sys.platform == "darwin" and action == "ax-rect":
+                if sys.platform == "darwin" and action in ("ax-rect", "menu-open"):
                     self.call("ax-tree", pid=values["pid"])
                     if os.environ.get("GITHUB_ACTIONS") == "true":
                         subprocess.run(

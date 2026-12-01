@@ -11,6 +11,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private var renderedPreferences: PanelPreferences?
     #if INTEGRATION_TEST_HOOKS
     private var testDriver: NativeTestDriver?
+    private(set) var statusActionCount = 0
+    private(set) var statusEventType = -1
+    private(set) var contextMenuTracking = false
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -60,9 +63,17 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
     @objc private func statusClicked(_ sender: Any?) {
         guard let event = NSApp.currentEvent else { return }
+        #if INTEGRATION_TEST_HOOKS
+        statusActionCount += 1
+        statusEventType = Int(event.type.rawValue)
+        #endif
         if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
             popover.performClose(nil)
             if let button = statusItem.button {
+                #if INTEGRATION_TEST_HOOKS
+                contextMenuTracking = true
+                defer { contextMenuTracking = false }
+                #endif
                 NSMenu.popUpContextMenu(contextMenu(), with: event, for: button)
             }
         } else { togglePopover() }

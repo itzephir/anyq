@@ -229,9 +229,15 @@ def integration(application, native, fixtures, database, config):
     native.click_tray(application.process.pid)
     application.wait(lambda value: value["popover"])
     native.call("click", x=40, y=450)
-    application.wait(lambda value: not value["popover"])
+    application.wait(lambda value: not value["popover"] and not value["active"])
     native.click_tray(application.process.pid, right=True)
-    native.wait("menu-open", pid=application.process.pid)
+    try:
+        native.wait("menu-open", pid=application.process.pid)
+    except Exception:
+        (fixtures.home.parent / "menu-failure.json").write_text(
+            json.dumps(application.call("presentation"), indent=2)
+        )
+        raise
     native.key("escape")
     native.wait(
         "menu-open", pid=application.process.pid, predicate=lambda opened: not opened
