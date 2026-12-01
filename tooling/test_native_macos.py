@@ -267,6 +267,17 @@ def integration(application, native, fixtures, database, config):
     application.wait(
         lambda value: value["autolaunch_error"] is not None, action="presentation"
     )
+    repair = native.wait(
+        "ax-rect",
+        pid=application.process.pid,
+        identifier="remove-login-registration",
+        role="AXButton",
+    )
+    settings = application.call("presentation")["settings"]
+    assert (
+        settings["y"] <= repair["y"]
+        and repair["y"] + repair["height"] <= settings["y"] + settings["height"]
+    ), (settings, repair)
     click_identifier(native, application, "remove-login-registration", role="AXButton")
     application.wait(
         lambda value: value["autolaunch"] is False

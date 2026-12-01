@@ -57,34 +57,38 @@ struct SettingsView: View {
                             .toggleStyle(.checkbox).disabled(store.autolaunchPending || store.autolaunch == nil)
                             .accessibilityIdentifier("launch-at-login")
                         Text(store.text("login_hint")).font(PanelStyle.small).foregroundStyle(PanelStyle.muted)
-                        if let error = store.autolaunchError {
-                            Text(store.text("login_error") + ": " + error).font(PanelStyle.small).foregroundStyle(PanelStyle.warning)
-                            HStack {
-                                Button(store.text("retry")) { store.readAutolaunch() }.buttonStyle(PanelButtonStyle())
-                                Button(store.text("remove_login")) { store.setAutolaunch(false) }
-                                    .buttonStyle(PanelButtonStyle()).disabled(store.autolaunchPending)
-                                    .accessibilityIdentifier("remove-login-registration")
-                            }
-                        }
-                    }
-                    if let error = store.actionError {
-                        Text(store.text("save_error") + ": " + error).font(PanelStyle.small).foregroundStyle(PanelStyle.warning)
                     }
                 }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
                     .font(PanelStyle.body).foregroundStyle(PanelStyle.text).tint(PanelStyle.accent)
             }
             PanelStyle.divider
-            HStack(spacing: 8) {
-                Spacer()
-                Button(store.text("cancel"), action: close).keyboardShortcut(.cancelAction).buttonStyle(PanelButtonStyle())
-                Button(store.text("save")) {
-                    saving = true
-                    store.save(PanelPreferences(databaseOverride: automatic ? nil : path, theme: theme, language: language)) { saved in
-                        saving = false
-                        if saved { close() }
+            VStack(alignment: .leading, spacing: 12) {
+                if let error = store.autolaunchError {
+                    Text(store.text("login_error") + ": " + error).font(PanelStyle.small).foregroundStyle(PanelStyle.warning)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true).help(error)
+                    HStack {
+                        Button(store.text("retry")) { store.readAutolaunch() }.buttonStyle(PanelButtonStyle())
+                        Button(store.text("remove_login")) { store.setAutolaunch(false) }
+                            .buttonStyle(PanelButtonStyle()).disabled(store.autolaunchPending)
+                            .accessibilityIdentifier("remove-login-registration")
                     }
-                }.keyboardShortcut(.defaultAction).buttonStyle(PanelButtonStyle(primary: true))
-                    .disabled(saving || (!automatic && path.isEmpty)).accessibilityIdentifier("save-preferences")
+                }
+                if let error = store.actionError {
+                    Text(store.text("save_error") + ": " + error).font(PanelStyle.small).foregroundStyle(PanelStyle.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 8) {
+                    Spacer()
+                    Button(store.text("cancel"), action: close).keyboardShortcut(.cancelAction).buttonStyle(PanelButtonStyle())
+                    Button(store.text("save")) {
+                        saving = true
+                        store.save(PanelPreferences(databaseOverride: automatic ? nil : path, theme: theme, language: language)) { saved in
+                            saving = false
+                            if saved { close() }
+                        }
+                    }.keyboardShortcut(.defaultAction).buttonStyle(PanelButtonStyle(primary: true))
+                        .disabled(saving || (!automatic && path.isEmpty)).accessibilityIdentifier("save-preferences")
+                }
             }.padding(.horizontal, 24).padding(.vertical, 16).background(PanelStyle.background)
         }.background(PanelStyle.background).tint(PanelStyle.accent)
             .onAppear {
