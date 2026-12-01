@@ -226,22 +226,40 @@ def integration(application, native, fixtures, database, config):
     application.wait(lambda value: value["popover"])
     native.key("escape")
     application.wait(lambda value: not value["popover"])
-    native.click_tray(application.process.pid)
-    application.wait(lambda value: value["popover"])
-    native.call("click", x=40, y=450)
-    application.wait(lambda value: not value["popover"] and not value["active"])
-    native.click_tray(application.process.pid, right=True)
+    # Own the outside-click target instead of relying on the runner's desktop.
+    outside = native.call("fixture-window", visible=True)
     try:
-        native.wait("menu-open", pid=application.process.pid)
-    except Exception:
-        (fixtures.home.parent / "menu-failure.json").write_text(
-            json.dumps(application.call("presentation"), indent=2)
+        windows = native.wait(
+            "windows",
+            pid=outside["pid"],
+            predicate=lambda windows: any(
+                window["handle"] == outside["handle"] for window in windows
+            ),
         )
-        raise
-    native.key("escape")
-    native.wait(
-        "menu-open", pid=application.process.pid, predicate=lambda opened: not opened
-    )
+        target = next(
+            window for window in windows if window["handle"] == outside["handle"]
+        )
+        application.wait(lambda value: not value["active"])
+        native.click_tray(application.process.pid)
+        application.wait(lambda value: value["popover"] and value["active"])
+        native.call("click", x=target["x"] + 30, y=target["y"] + target["height"] / 2)
+        application.wait(lambda value: not value["popover"] and not value["active"])
+        native.click_tray(application.process.pid, right=True)
+        try:
+            native.wait("menu-open", pid=application.process.pid)
+        except Exception:
+            (fixtures.home.parent / "menu-failure.json").write_text(
+                json.dumps(application.call("presentation"), indent=2)
+            )
+            raise
+        native.key("escape")
+        native.wait(
+            "menu-open",
+            pid=application.process.pid,
+            predicate=lambda opened: not opened,
+        )
+    finally:
+        native.call("fixture-window", visible=False)
     compact_independence(application, native)
     application.call("show_settings")
     click_identifier(native, application, "automatic-source", role="AXCheckBox")
