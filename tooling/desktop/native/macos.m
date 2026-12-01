@@ -149,6 +149,37 @@ static id findIdentifier(AXUIElementRef element, NSString *identifier, NSString 
     return nil;
 }
 
+static id visibleButton(AXUIElementRef element, NSString *title, NSUInteger depth) {
+    if (depth > 40) return nil;
+    if ([attribute(element, kAXRoleAttribute) isEqual:(__bridge NSString *)kAXButtonRole]
+        && ([attribute(element, kAXTitleAttribute) isEqual:title] || [attribute(element, kAXDescriptionAttribute) isEqual:title])
+        && [attribute(element, kAXEnabledAttribute) boolValue]) {
+        CGPoint point;
+        CGSize size;
+        id position = attribute(element, kAXPositionAttribute), dimensions = attribute(element, kAXSizeAttribute);
+        if (position && dimensions && AXValueGetValue((__bridge AXValueRef)position, kAXValueCGPointType, &point)
+            && AXValueGetValue((__bridge AXValueRef)dimensions, kAXValueCGSizeType, &size) && size.width > 0 && size.height > 0) {
+            AXUIElementRef system = AXUIElementCreateSystemWide(), hit = NULL;
+            AXUIElementCopyElementAtPosition(system, point.x + size.width / 2, point.y + size.height / 2, &hit);
+            CFRelease(system);
+            id candidate = CFBridgingRelease(hit);
+            for (NSUInteger ancestor = 0; candidate && ancestor < 8; ancestor++) {
+                AXUIElementRef current = (__bridge AXUIElementRef)candidate;
+                if ([attribute(current, kAXRoleAttribute) isEqual:(__bridge NSString *)kAXButtonRole]
+                    && ([attribute(current, kAXTitleAttribute) isEqual:title] || [attribute(current, kAXDescriptionAttribute) isEqual:title])) {
+                    return @{ @"x":@(point.x), @"y":@(point.y), @"width":@(size.width), @"height":@(size.height) };
+                }
+                candidate = attribute(current, kAXParentAttribute);
+            }
+        }
+    }
+    for (id child in attribute(element, kAXChildrenAttribute)) {
+        id found = visibleButton((__bridge AXUIElementRef)child, title, depth + 1);
+        if (found) return found;
+    }
+    return nil;
+}
+
 static void accessibilityTree(AXUIElementRef element, NSMutableArray *result, NSUInteger depth) {
     if (depth > 40 || result.count > 5000) return;
     NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{ @"depth":@(depth) }];
@@ -164,6 +195,13 @@ static void accessibilityTree(AXUIElementRef element, NSMutableArray *result, NS
 
 static id perform(NSDictionary *command) {
     NSString *action = command[@"action"];
+    if ([action isEqual:@"focused-button"]) {
+        AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
+        id focused = attribute(application, kAXFocusedWindowAttribute);
+        CFRelease(application);
+        id found = focused ? visibleButton((__bridge AXUIElementRef)focused, command[@"title"], 0) : nil;
+        return found ?: [NSNull null];
+    }
     if ([action isEqual:@"cursor-position"]) {
         CGEventRef event = CGEventCreate(NULL);
         CGPoint point = CGEventGetLocation(event);

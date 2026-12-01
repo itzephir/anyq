@@ -107,7 +107,6 @@ final class NativeTestDriver {
         guard let application else { return }
         application.mainWindow.contentView?.layoutSubtreeIfNeeded()
         let picker = NSApp.windows.compactMap { $0 as? NSOpenPanel }.first { $0.isVisible }
-        picker?.defaultButtonCell?.controlView?.setAccessibilityIdentifier("confirm-database")
         var result: [String: Any] = ["id": id, "pid": ProcessInfo.processInfo.processIdentifier]
         result["helper_pid"] = application.store.helperPID as Any? ?? NSNull()
         result["popover"] = application.popover.isShown
@@ -118,7 +117,7 @@ final class NativeTestDriver {
         result["file_picker"] = picker != nil
         result["picker_sheet"] = picker?.attachedSheet != nil
         result["picker_key"] = picker?.isKeyWindow == true
-        result["picker_confirm_enabled"] = picker?.defaultButtonCell?.isEnabled == true
+        result["picker_prompt"] = picker?.prompt as Any? ?? NSNull()
         result["picker_urls"] = picker?.urls.map(\.path) ?? []
         result["action_error"] = application.store.actionError as Any? ?? NSNull()
         result["autolaunch"] = application.store.autolaunch as Any? ?? NSNull()

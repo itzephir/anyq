@@ -273,11 +273,18 @@ def integration(application, native, fixtures, database, config):
         lambda value: value["file_picker"]
         and not value["picker_sheet"]
         and value["picker_key"]
-        and value["picker_confirm_enabled"]
         and str(database) in value["picker_urls"],
         action="presentation",
     )
-    click_identifier(native, application, "confirm-database", role="AXButton")
+    picker = application.call("presentation")
+    confirm = native.wait(
+        "focused-button", pid=application.process.pid, title=picker["picker_prompt"]
+    )
+    native.call(
+        "click",
+        x=confirm["x"] + confirm["width"] / 2,
+        y=confirm["y"] + confirm["height"] / 2,
+    )
     application.wait(lambda value: not value["file_picker"], action="presentation")
     click_identifier(native, application, "save-preferences", role="AXButton")
     application.wait(
