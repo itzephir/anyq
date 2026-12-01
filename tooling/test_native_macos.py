@@ -273,7 +273,14 @@ def integration(application, native, fixtures, database, config):
     application.wait(lambda value: value["file_picker"], action="presentation")
     native.key("go")
     application.wait(lambda value: value["picker_sheet"], action="presentation")
+    native.wait("focused-input", pid=application.process.pid)
+    native.key("select-all")
     native.call("type", text=str(database))
+    native.wait(
+        "focused-input",
+        pid=application.process.pid,
+        predicate=lambda field: field and field["value"] == str(database),
+    )
     native.key("enter")
     application.wait(
         lambda value: value["file_picker"]

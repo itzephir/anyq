@@ -260,6 +260,21 @@ static id perform(NSDictionary *command) {
         NSRunningApplication *application = [NSRunningApplication runningApplicationWithProcessIdentifier:[command[@"pid"] intValue]];
         return @{ @"running":@(application && !application.terminated), @"regular":@(application && application.activationPolicy == NSApplicationActivationPolicyRegular), @"active":@(application.active) };
     }
+    if ([action isEqual:@"focused-input"]) {
+        AXUIElementRef system = AXUIElementCreateSystemWide();
+        id focusedApplication = attribute(system, kAXFocusedApplicationAttribute);
+        CFRelease(system);
+        if (!focusedApplication) return NSNull.null;
+        pid_t pid = 0;
+        AXUIElementGetPid((__bridge AXUIElementRef)focusedApplication, &pid);
+        if (pid != [command[@"pid"] intValue]) return NSNull.null;
+        id input = attribute((__bridge AXUIElementRef)focusedApplication, kAXFocusedUIElementAttribute);
+        if (!input) return NSNull.null;
+        NSString *role = attribute((__bridge AXUIElementRef)input, kAXRoleAttribute);
+        if (![@[@"AXTextField", @"AXComboBox", @"AXTextArea"] containsObject:role]) return NSNull.null;
+        id value = attribute((__bridge AXUIElementRef)input, kAXValueAttribute);
+        return @{ @"role":role, @"value":value ?: NSNull.null };
+    }
     if ([action isEqual:@"focus"]) {
         NSRunningApplication *application = [NSRunningApplication runningApplicationWithProcessIdentifier:[command[@"pid"] intValue]];
         if (application.active) return @YES;
