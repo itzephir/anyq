@@ -577,6 +577,7 @@ def run(options):
             failures.append(f"Native interaction failed: {error}")
             print(failures[-1], file=sys.stderr, flush=True)
             (output / "integration-failure.txt").write_text(traceback.format_exc())
+            raise
         for case in visual["cases"]:
             captures = []
             for repetition in range(2):

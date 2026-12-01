@@ -22,7 +22,21 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private(set) var lastCompactReturnPID: Int32 = 0
     private(set) var lastCompactFocusAccepted = false
     private(set) var lastCompactFocusAttemptPID: Int32 = 0
+    private(set) var interactionTrace: [[String: Any]] = []
     private(set) var contextMenuTracking = false
+
+    private func traceInteraction(_ phase: String) {
+        var entry: [String: Any] = ["phase": phase]
+        entry["time"] = ProcessInfo.processInfo.systemUptime
+        entry["active"] = NSApp.isActive
+        entry["popover"] = popover.isShown
+        entry["target"] = compactReturnApplication?.processIdentifier ?? 0
+        entry["target_terminated"] = compactReturnApplication?.isTerminated ?? false
+        entry["frontmost"] = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        entry["event"] = NSApp.currentEvent.map { Int($0.type.rawValue) } ?? -1
+        interactionTrace.append(entry)
+        if interactionTrace.count > 50 { interactionTrace.removeFirst() }
+    }
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -74,6 +88,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     @objc private func statusClicked(_ sender: Any?) {
         guard let event = NSApp.currentEvent else { return }
         #if INTEGRATION_TEST_HOOKS
+        traceInteraction("status-action")
         statusActionCount += 1
         statusEventType = Int(event.type.rawValue)
         statusClickCount = event.clickCount
@@ -99,6 +114,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
     func togglePopover() {
         guard let button = statusItem.button else { return }
+        #if INTEGRATION_TEST_HOOKS
+        traceInteraction("toggle")
+        #endif
         if popover.isShown {
             restoreCompactFocus()
             popover.performClose(nil)
@@ -108,6 +126,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             #if INTEGRATION_TEST_HOOKS
             lastCompactReturnPID = compactReturnApplication?.processIdentifier ?? 0
             lastCompactFocusAttemptPID = 0
+            traceInteraction("compact-open")
             #endif
             resizeCompact()
             // Choose the popover as key before activation so AppKit does not restore the main window.
@@ -120,6 +139,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     private func restoreCompactFocus() {
+        #if INTEGRATION_TEST_HOOKS
+        traceInteraction("focus-return")
+        #endif
         let previous = compactReturnApplication
         compactReturnApplication = nil
         guard let previous, !previous.isTerminated else { return }
@@ -130,6 +152,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         let accepted = previous.activate(from: .current, options: [])
         #if INTEGRATION_TEST_HOOKS
         lastCompactFocusAccepted = accepted
+        traceInteraction(accepted ? "focus-accepted" : "focus-declined")
         #else
         _ = accepted
         #endif
@@ -192,6 +215,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     func popoverShouldClose(_ popover: NSPopover) -> Bool {
+        #if INTEGRATION_TEST_HOOKS
+        traceInteraction("popover-should-close")
+        #endif
         if let event = NSApp.currentEvent, event.type == .keyDown, event.keyCode == 53 {
             restoreCompactFocus()
         }
@@ -199,6 +225,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     func popoverDidClose(_ notification: Notification) {
+        #if INTEGRATION_TEST_HOOKS
+        traceInteraction("popover-did-close")
+        #endif
         // AppKit can dismiss the popover before the status-button action.
         // That action still needs the return target; a new presentation replaces it.
         updateVisibility()
