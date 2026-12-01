@@ -95,6 +95,16 @@ class NativeSession:
             if time.monotonic() >= deadline:
                 if sys.platform == "darwin" and action == "ax-rect":
                     self.call("ax-tree", pid=values["pid"])
+                    if os.environ.get("GITHUB_ACTIONS") == "true":
+                        subprocess.run(
+                            [
+                                "screencapture",
+                                "-x",
+                                str(Path(self.log.name).with_suffix(".failure.png")),
+                            ],
+                            check=False,
+                            timeout=20,
+                        )
                 raise AssertionError((action, result))
             time.sleep(0.05)
 

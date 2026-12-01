@@ -17,8 +17,8 @@ struct CompactView: View {
                     .buttonStyle(.borderless).accessibilityLabel(store.text("refresh"))
             }
             HStack(spacing: 20) {
-                count(store.text("running"), store.state?.snapshot?.running ?? 0)
-                count(store.text("queued"), store.state?.snapshot?.queued ?? 0)
+                count(store.text("running"), store.state?.snapshot?.running)
+                count(store.text("queued"), store.state?.snapshot?.queued)
                 Spacer(minLength: 0)
             }
             Divider()
@@ -58,9 +58,9 @@ struct CompactView: View {
             .accessibilityElement(children: .contain)
     }
 
-    private func count(_ label: String, _ value: Int) -> some View {
+    private func count(_ label: String, _ value: Int?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text("\(value)").font(.custom("IBMPlexSans-Medium", size: 18)).monospacedDigit()
+            Text(value.map(String.init) ?? "—").font(.custom("IBMPlexSans-Medium", size: 18)).monospacedDigit()
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
     }

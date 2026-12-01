@@ -224,5 +224,6 @@
     }
   },
   "backdrop_rgb": "e6e9ed",
-  "native_scale": 1
+  "native_scale": 1,
+  "capture_inset": 4
 }

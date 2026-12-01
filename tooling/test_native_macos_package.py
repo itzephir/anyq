@@ -87,6 +87,13 @@ def run(options):
                     assert status == owner_status
                     native.wait("focus", pid=application.pid)
                     native.key("close")
+                    native.wait(
+                        "windows",
+                        pid=application.pid,
+                        predicate=lambda windows: not any(
+                            window["width"] > 500 for window in windows
+                        ),
+                    )
                     native.click_tray(application.pid)
                     native.wait(
                         "ax-rect", pid=application.pid, identifier="compact-open-window"

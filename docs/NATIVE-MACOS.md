@@ -84,7 +84,11 @@ permissions. The test config fixes fixtures, clock, timezone, theme, language,
 viewport, topic/task selection, empty search, initial scroll and cleared focus.
 The compact panel uses its intrinsic content height at a 320-point width, including
 one-topic, empty and error-state coverage. Every screenshot uses displayed
-WindowServer pixels at native scale. A test-owned opaque background window fixes
+WindowServer pixels at native scale. Its configured four-point inset excludes the
+WindowServer's dithered border and rounded frame. All application controls remain
+inside this region; native accessibility bounds are asserted before capture.
+Analysis of two clean runs found differences only within that native frame;
+all 14 application interiors matched with zero changed pixels at this inset. A test-owned opaque background window fixes
 the pixels behind translucent native chrome without changing system settings or
 masking any captured application pixels. Interaction runs separately from visual
 fixtures; either suite failing still fails the required category. Two

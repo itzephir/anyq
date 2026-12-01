@@ -106,30 +106,30 @@ def click_identifier(native, application, identifier, role=None):
     return rect
 
 
-def grab(rect):
+def grab(rect, inset):
     image = ImageGrab.grab(
         bbox=(
-            round(rect["x"]),
-            round(rect["y"]),
-            round(rect["x"] + rect["width"]),
-            round(rect["y"] + rect["height"]),
+            round(rect["x"] + inset),
+            round(rect["y"] + inset),
+            round(rect["x"] + rect["width"] - inset),
+            round(rect["y"] + rect["height"] - inset),
         )
     ).convert("RGB")
     expected = (
-        round(rect["width"] * rect["scale"]),
-        round(rect["height"] * rect["scale"]),
+        round((rect["width"] - 2 * inset) * rect["scale"]),
+        round((rect["height"] - 2 * inset) * rect["scale"]),
     )
     # Pillow returns physical pixels on Retina; never resample the native image.
     assert image.size == expected, (image.size, expected, rect)
     return image
 
 
-def capture(rect, comparison):
+def capture(rect, comparison, inset):
     deadline = time.monotonic() + 15
-    previous = grab(rect)
+    previous = grab(rect, inset)
     stable = 0
     while True:
-        actual = grab(rect)
+        actual = grab(rect, inset)
         changed, _ = changed_pixels(previous, actual, comparison)
         stable = stable + 1 if changed == 0 else 0
         if stable >= 3:
@@ -327,7 +327,29 @@ def run(options):
                         assert 100 < rect["height"] <= case.get("max_height", 340), rect
                     native.call("move", x=40, y=750)
                     application.call("clear_focus")
-                    actual = capture(rect, visual["comparison"])
+                    identifier = {
+                        "main": "refresh",
+                        "compact": "compact-open-window",
+                        "settings": "save-preferences",
+                    }[case["surface"]]
+                    control = native.wait(
+                        "ax-rect",
+                        pid=application.process.pid,
+                        identifier=identifier,
+                        role="AXButton",
+                    )
+                    inset = visual["capture_inset"]
+                    assert (
+                        rect["x"] + inset <= control["x"]
+                        and rect["y"] + inset <= control["y"]
+                    ), (rect, control)
+                    assert (
+                        control["x"] + control["width"]
+                        <= rect["x"] + rect["width"] - inset
+                        and control["y"] + control["height"]
+                        <= rect["y"] + rect["height"] - inset
+                    ), (rect, control)
+                    actual = capture(rect, visual["comparison"], inset)
                     suffix = "actual" if repetition == 0 else "repeat"
                     actual.save(screenshots.output / f"{case['id']}.{suffix}.png")
                     (screenshots.output / f"{case['id']}.{suffix}.json").write_text(

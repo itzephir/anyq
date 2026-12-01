@@ -9,8 +9,8 @@ struct QueueView: View {
                 Text(store.selectedTopic ?? store.text("all_topics")).font(.custom("IBMPlexSans-Medium", size: 24))
                     .lineLimit(1).textSelection(.enabled)
                 HStack(spacing: 24) {
-                    summary(store.text("running"), store.topic?.running ?? store.state?.snapshot?.running ?? 0)
-                    summary(store.text("queued"), store.topic?.queued ?? store.state?.snapshot?.queued ?? 0)
+                    summary(store.text("running"), store.topic?.running ?? store.state?.snapshot?.running)
+                    summary(store.text("queued"), store.topic?.queued ?? store.state?.snapshot?.queued)
                     if let topic = store.topic {
                         summary(store.text("capacity"), topic.capacity)
                     }
@@ -21,7 +21,7 @@ struct QueueView: View {
                         Label(store.text(store.status), systemImage: "exclamationmark.triangle").font(.headline)
                         Text(store.text(store.disconnected ? "service_error" : store.state?.errorKind ?? "unavailable"))
                         if let updated = store.state?.lastSuccess {
-                            Text(store.text("updated") + ": " + Date(timeIntervalSince1970: Double(updated) / 1000).formatted(date: .omitted, time: .standard))
+                            Text(store.text("updated") + ": " + Date(timeIntervalSince1970: Double(updated) / 1000).formatted(.dateTime.hour().minute().second().locale(Locale(identifier: store.preferences.language))))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -34,8 +34,10 @@ struct QueueView: View {
             if store.tasks.isEmpty {
                 VStack(spacing: 12) {
                     Image(systemName: "tray").font(.system(size: 28)).foregroundStyle(.secondary)
-                    Text(store.text(store.status == "loading" ? "loading" : store.taskSearch.isEmpty ? "empty" : "no_results")).font(.headline)
-                    Text(store.text("empty_hint")).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(store.text(store.status == "loading" ? "loading" : store.state?.snapshot == nil ? "error" : store.taskSearch.isEmpty ? "empty" : "no_results")).font(.headline)
+                    if store.state?.snapshot != nil {
+                        Text(store.text("empty_hint")).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(24)
             } else {
                 List(selection: $store.selectedTask) {
@@ -61,9 +63,9 @@ struct QueueView: View {
         }
     }
 
-    private func summary(_ title: String, _ value: Int) -> some View {
+    private func summary(_ title: String, _ value: Int?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("\(value)").font(.custom("IBMPlexSans-Medium", size: 24)).monospacedDigit()
+            Text(value.map(String.init) ?? "—").font(.custom("IBMPlexSans-Medium", size: 24)).monospacedDigit()
             Text(title).font(.caption).foregroundStyle(.secondary)
         }
     }
