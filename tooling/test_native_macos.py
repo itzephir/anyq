@@ -429,6 +429,13 @@ def run(options):
                         )
                         registration.parent.mkdir(parents=True, exist_ok=True)
                         registration.write_text("invalid native login registration")
+                    # The initial pointer is part of each clean fixture: a view
+                    # created beneath the previous run's cursor can inherit hover.
+                    pointer = dict(zip(("x", "y"), visual["cursor"], strict=True))
+                    native.call("move", **pointer)
+                    native.wait(
+                        "cursor-position", predicate=lambda point: point == pointer
+                    )
                     application = Application(
                         options.app.resolve(),
                         output / "control",
@@ -485,7 +492,7 @@ def run(options):
                         assert rect["width"] == 320
                         assert rect["height"] == result["compact_size"]["height"]
                         assert 100 < rect["height"] <= case.get("max_height", 340), rect
-                    native.call("move", x=40, y=750)
+                    native.call("move", **pointer)
                     application.call("clear_focus")
                     identifier = (
                         case.get("capture_anchor")

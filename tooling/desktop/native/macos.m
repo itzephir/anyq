@@ -164,6 +164,12 @@ static void accessibilityTree(AXUIElementRef element, NSMutableArray *result, NS
 
 static id perform(NSDictionary *command) {
     NSString *action = command[@"action"];
+    if ([action isEqual:@"cursor-position"]) {
+        CGEventRef event = CGEventCreate(NULL);
+        CGPoint point = CGEventGetLocation(event);
+        CFRelease(event);
+        return @{ @"x":@(point.x), @"y":@(point.y) };
+    }
     if ([action isEqual:@"window-order"]) {
         NSArray *all = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
         NSMutableArray *result = [NSMutableArray array];

@@ -326,5 +326,6 @@
   },
   "backdrop_rgb": "e6e9ed",
   "native_scale": 1,
-  "capture_inset": 4
+  "capture_inset": 4,
+  "cursor": [40, 750]
 }
