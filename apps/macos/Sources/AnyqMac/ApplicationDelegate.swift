@@ -72,8 +72,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         guard let button = statusItem.button else { return }
         if popover.isShown { popover.performClose(nil) } else {
             resizeCompact()
+            // Activate only the popover's key window; NSApp.activate raises the main window too.
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            NSApp.activate(ignoringOtherApps: true)
             popover.contentViewController?.view.window?.makeKey()
             popover.contentViewController?.view.window?.makeFirstResponder(nil)
         }
