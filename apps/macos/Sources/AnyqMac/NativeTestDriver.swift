@@ -27,6 +27,7 @@ final class NativeTestDriver {
         busy = true
         let store = application.store
         switch action {
+        case "clear_focus": NSApp.keyWindow?.makeFirstResponder(nil)
         case "toggle_compact": application.togglePopover()
         case "show_main": application.showMain()
         case "close_main": application.mainWindow.close()

@@ -46,6 +46,7 @@ struct CompactView: View {
             Divider()
             HStack(spacing: 12) {
                 Button(store.text("open")) { open(nil) }.keyboardShortcut(.return, modifiers: [])
+                    .accessibilityIdentifier("compact-open-window")
                 Spacer()
                 Button(action: settings) { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless).accessibilityLabel(store.text("settings"))
@@ -54,7 +55,7 @@ struct CompactView: View {
             }
         }.padding(12).frame(width: 320).fixedSize(horizontal: false, vertical: true)
             .font(.custom("IBMPlexSans-Regular", size: 13)).controlSize(.small).tint(PanelStyle.accent)
-            .accessibilityElement(children: .contain).accessibilityIdentifier("compact-content")
+            .accessibilityElement(children: .contain)
     }
 
     private func count(_ label: String, _ value: Int) -> some View {

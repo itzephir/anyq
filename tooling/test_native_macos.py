@@ -275,12 +275,8 @@ def run(options):
                         assert rect["width"] == 320
                         assert rect["height"] == result["compact_size"]["height"]
                         assert 100 < rect["height"] <= case.get("max_height", 340), rect
-                    # Keep the cursor outside every captured surface.
-                    native.call("click", x=40, y=750) if case[
-                        "surface"
-                    ] != "compact" else None
-                    if case["surface"] != "compact":
-                        native.wait("focus", pid=application.process.pid)
+                    native.call("move", x=40, y=750)
+                    application.call("clear_focus")
                     actual = capture(rect, visual["comparison"])
                     suffix = "actual" if repetition == 0 else "repeat"
                     actual.save(screenshots.output / f"{case['id']}.{suffix}.png")

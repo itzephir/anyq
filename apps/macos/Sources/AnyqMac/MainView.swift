@@ -57,7 +57,6 @@ struct MainView: View {
         .onChange(of: store.selectedTopic) {
             if let selected = store.selectedTask, !store.tasks.contains(where: { $0.id == selected }) { store.selectedTask = nil }
         }
-        .accessibilityIdentifier("main-content")
     }
 }
 

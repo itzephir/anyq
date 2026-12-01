@@ -76,7 +76,8 @@ static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor) {
 static void key(CGKeyCode code, CGEventFlags flags) {
     for (int down = 1; down >= 0; down--) {
         CGEventRef event = CGEventCreateKeyboardEvent(NULL, code, down);
-        CGEventSetFlags(event, flags);
+        // Each shortcut releases its modifiers before the next operation.
+        CGEventSetFlags(event, down ? flags : 0);
         CGEventPost(kCGHIDEventTap, event);
         CFRelease(event);
     }
@@ -229,15 +230,22 @@ static id perform(NSDictionary *command) {
         return @(displays.count);
     }
     NSCAssert(CGPreflightPostEventAccess(), @"Native input requires Accessibility permission");
-    if ([action isEqual:@"click"]) {
+    if ([action isEqual:@"move"]) {
+        CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, CGPointMake([command[@"x"] doubleValue], [command[@"y"] doubleValue]), kCGMouseButtonLeft);
+        CGEventSetFlags(event, 0);
+        CGEventPost(kCGHIDEventTap, event);
+        CFRelease(event);
+    } else if ([action isEqual:@"click"]) {
         CGPoint point = CGPointMake([command[@"x"] doubleValue], [command[@"y"] doubleValue]);
         BOOL right = [command[@"right"] boolValue];
         CGEventRef move = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, point, kCGMouseButtonLeft);
+        CGEventSetFlags(move, 0);
         CGEventPost(kCGHIDEventTap, move);
         CFRelease(move);
         for (int down = 1; down >= 0; down--) {
             CGEventType type = right ? (down ? kCGEventRightMouseDown : kCGEventRightMouseUp) : (down ? kCGEventLeftMouseDown : kCGEventLeftMouseUp);
             CGEventRef event = CGEventCreateMouseEvent(NULL, type, point, right ? kCGMouseButtonRight : kCGMouseButtonLeft);
+            CGEventSetFlags(event, 0);
             CGEventPost(kCGHIDEventTap, event);
             CFRelease(event);
         }
