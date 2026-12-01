@@ -45,3 +45,8 @@ Program Files/anyq, updates, and the correct Windows PATH scope. These checks
 run only on disposable CI runners, remove their installed binary, and
 restore PATH. User mode, elevation refusal, and rollback on
 PATH errors are checked separately.
+
+Linux desktop prerequisite steps normalize EC2 regional Ubuntu archive URLs to
+Ubuntu's primary HTTPS archive before installing dependencies. This avoids very
+slow regional downloads while preserving the package lists, suites, archive
+signing and every integration/screenshot/package check.
