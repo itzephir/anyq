@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Overlay scrollers never change the document width when content starts overflowing.
+/// Reserve the same gutter with and without overflow, independently of input devices.
 struct PanelScrollView<Content: View>: NSViewRepresentable {
     @ViewBuilder let content: () -> Content
 
@@ -10,8 +10,9 @@ struct PanelScrollView<Content: View>: NSViewRepresentable {
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.hasHorizontalScroller = false
-        scroll.scrollerStyle = .overlay
-        scroll.autohidesScrollers = true
+        scroll.verticalScroller = PanelScroller()
+        scroll.scrollerStyle = .legacy
+        scroll.autohidesScrollers = false
         let document = NSHostingView(rootView: content())
         document.translatesAutoresizingMaskIntoConstraints = false
         scroll.documentView = document

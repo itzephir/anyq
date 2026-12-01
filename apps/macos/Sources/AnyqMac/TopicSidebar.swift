@@ -25,6 +25,7 @@ struct TopicSidebar: View {
                             Spacer()
                         }.padding(12)
                     }.buttonStyle(PanelRowStyle(selected: store.selectedTopic == nil))
+                        .accessibilityAddTraits(store.selectedTopic == nil ? .isSelected : [])
                         .focused($focused, equals: .all).onMoveCommand(perform: move)
                         .accessibilityIdentifier("all-topics")
                     ForEach(store.topics) { topic in
@@ -46,6 +47,7 @@ struct TopicSidebar: View {
                                 }
                             }.padding(12).frame(maxWidth: .infinity)
                         }.buttonStyle(PanelRowStyle(selected: store.selectedTopic == topic.id))
+                            .accessibilityAddTraits(store.selectedTopic == topic.id ? .isSelected : [])
                             .focused($focused, equals: .topic(topic.id)).onMoveCommand(perform: move)
                             .accessibilityIdentifier("topic-" + topic.name)
                     }

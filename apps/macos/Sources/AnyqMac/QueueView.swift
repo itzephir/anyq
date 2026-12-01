@@ -79,12 +79,12 @@ struct QueueView: View {
                             if store.selectedTask == task.id { Rectangle().fill(PanelStyle.accent).frame(width: 2) }
                         }
                 }.buttonStyle(PanelRowStyle(selected: store.selectedTask == task.id, cornerRadius: 0))
+                    .accessibilityAddTraits(store.selectedTask == task.id ? .isSelected : [])
                     .focused($focusedTask, equals: task.id).onMoveCommand(perform: move)
                     .accessibilityIdentifier("task-\(task.id)")
             }
         }.background(PanelStyle.panel).clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(PanelStyle.line))
-            .accessibilityIdentifier("task-list")
     }
 
     private var empty: some View {

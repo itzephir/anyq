@@ -390,6 +390,7 @@ def run(options):
             run_integration(options, output, configuration, native)
         except Exception as error:
             failures.append(f"Native interaction failed: {error}")
+            print(failures[-1], file=sys.stderr, flush=True)
             (output / "integration-failure.txt").write_text(traceback.format_exc())
         for case in visual["cases"]:
             captures = []
@@ -472,11 +473,14 @@ def run(options):
                         assert 100 < rect["height"] <= case.get("max_height", 340), rect
                     native.call("move", x=40, y=750)
                     application.call("clear_focus")
-                    identifier = {
-                        "main": "refresh",
-                        "compact": "compact-open-window",
-                        "settings": "save-preferences",
-                    }[case["surface"]]
+                    identifier = (
+                        case.get("capture_anchor")
+                        or {
+                            "main": "refresh",
+                            "compact": "compact-open-window",
+                            "settings": "save-preferences",
+                        }[case["surface"]]
+                    )
                     control = native.wait(
                         "ax-rect",
                         pid=application.process.pid,

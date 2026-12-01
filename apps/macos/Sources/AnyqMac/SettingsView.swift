@@ -101,7 +101,7 @@ struct SettingsView: View {
     private func choice(_ key: String, selection: Binding<String>, options: [String]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(store.text(key)).font(PanelStyle.small).foregroundStyle(PanelStyle.muted)
-            Menu {
+            PanelMenu(title: store.text(key == "language" ? "language_" + selection.wrappedValue : selection.wrappedValue)) {
                 ForEach(options, id: \.self) { value in
                     Button { selection.wrappedValue = value } label: {
                         if selection.wrappedValue == value {
@@ -109,17 +109,7 @@ struct SettingsView: View {
                         } else { Text(store.text(key == "language" ? "language_" + value : value)) }
                     }
                 }
-            } label: {
-                HStack {
-                    Text(store.text(key == "language" ? "language_" + selection.wrappedValue : selection.wrappedValue))
-                    Spacer()
-                    Image(systemName: "chevron.down").font(.system(size: 10))
-                }.frame(maxWidth: .infinity)
-            }.menuStyle(.borderlessButton).menuIndicator(.hidden)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).frame(height: 36)
-                .background(PanelStyle.panel, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(PanelStyle.line))
-                .foregroundStyle(PanelStyle.text).tint(PanelStyle.text)
+            }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 

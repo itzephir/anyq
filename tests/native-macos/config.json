@@ -210,7 +210,8 @@
       ],
       "topic": "cpu",
       "task": 1,
-      "scroll": "bottom"
+      "scroll": "bottom",
+      "capture_anchor": "task-3"
     },
     {
       "id": "all-topics-light",
@@ -236,7 +237,8 @@
       ],
       "topic": "cpu",
       "task": 1,
-      "scroll": "bottom"
+      "scroll": "bottom",
+      "capture_anchor": "task-3"
     },
     {
       "id": "all-topics-dark",

@@ -24,11 +24,13 @@ struct MainView: View {
                             }.padding(.bottom, 12)
                             TextField(store.text("search_topics"), text: $store.topicSearch)
                                 .modifier(PanelFieldStyle()).accessibilityIdentifier("topic-search")
-                            Picker(store.text("topics"), selection: $store.selectedTopic) {
-                                Text(store.text("all_topics")).tag(nil as Data?)
-                                ForEach(store.topics) { topic in Text(topic.name).tag(Optional(topic.id)) }
-                            }.font(PanelStyle.mono).tint(PanelStyle.accent).padding(.top, 8)
-                                .accessibilityElement(children: .contain).accessibilityIdentifier("topic-picker")
+                            PanelMenu(title: store.topic.map { store.displayName($0.name) } ?? store.text("all_topics")) {
+                                Button(store.text("all_topics")) { store.selectedTopic = nil }
+                                ForEach(store.topics) { topic in
+                                    Button(store.displayName(topic.name)) { store.selectedTopic = topic.id }
+                                }
+                            }.padding(.top, 8).accessibilityLabel(store.text("topics"))
+                                .accessibilityIdentifier("topic-picker")
                         }.padding(16).background(PanelStyle.sidebar)
                         PanelStyle.divider
                         QueueView(store: store, showSettings: showSettings, narrow: true)

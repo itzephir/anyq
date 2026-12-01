@@ -21,7 +21,8 @@ come from branding/; fonts and their licenses remain in apps/desktop/ui/assets.
 `PanelStyle` owns the native equivalents of the tokens in
 `apps/desktop/ui/panel.css`. Shared button, field, row and status styles avoid
 default blue List selections or grouped Form chrome replacing the product design.
-Native overlay scrollers keep document width constant as content overflows.
+Native scrollers reserve a fixed ten-point gutter with or without overflow;
+AppKit cannot change document width when its preferred scroller style changes.
 Compact topic rows are informational. Only the explicit Open window button opens
 the main window; compact activation, row clicks, refresh and unassigned Return
 leave closed, minimized or background main windows in place. Native acceptance
