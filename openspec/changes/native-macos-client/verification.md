@@ -35,3 +35,10 @@ repair additions remain pending.
 Additional native cases verify distinct UTF-8 topic identities and helper
 failure/reconnection without releasing ownership. Final current-head results
 must be recorded before marking the remaining tasks complete.
+
+The three native jobs in [run 46656291340](https://github.com/itzephir/anyq/actions/runs/46656291340)
+passed from e53bc89, including both production architectures, default-owner
+startup with a panel override, malformed-login repair, helper reconnection and
+exact UTF-8 topic identities. All 15 visual states matched two clean launches;
+the new settings-error PNG was reviewed and the original 14 still matched.
+The final normal CI run must verify the newly committed PNG and aggregate gate.

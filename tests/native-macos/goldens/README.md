@@ -22,3 +22,11 @@ resampled. The required verify job cannot rewrite these files.
 See tests/native-macos/config.json and docs/NATIVE-MACOS.md for complete fixtures
 and explicit generation/verification commands. Subsequent adapter identity and
 reconnection checks preserve these visual states and must verify this baseline.
+
+The additional settings/login-error PNG was generated and reviewed from `e53bc89`
+in [run 46656291340](https://github.com/itzephir/anyq/actions/runs/46656291340).
+All 15 states matched independent clean launches; the original 14 still matched
+their existing baseline and retain their reviewed bytes. Artifact ZIP SHA-256:
+`21558e1101bd0c5e6168e8719ca4123cc9b8b814d5be230dbd62ed9e72e7eb2b`.
+The error state keeps retry and explicit removal visible without silently
+changing login registration.
