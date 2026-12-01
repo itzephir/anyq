@@ -220,6 +220,13 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         #endif
         if let event = NSApp.currentEvent, event.type == .keyDown, event.keyCode == 53 {
             restoreCompactFocus()
+        } else if let event = NSApp.currentEvent,
+                  event.type == .leftMouseDown || event.type == .rightMouseDown,
+                  event.clickCount == 1,
+                  let button = statusItem.button, let window = button.window {
+            let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
+            let point = event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
+            if frame.contains(point) { restoreCompactFocus() }
         }
         return true
     }
