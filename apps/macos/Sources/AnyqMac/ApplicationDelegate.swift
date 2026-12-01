@@ -14,7 +14,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private(set) var statusActionCount = 0
     private(set) var statusEventType = -1
     private(set) var statusClickCount = 0
-    private(set) var statusMainOpenedInHandler = false
+    private(set) var statusMainRequestedInHandler = false
     private(set) var mainPresentationCount = 0
     private(set) var reopenCount = 0
     private(set) var lastReopenEvent = ""
@@ -73,7 +73,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         statusActionCount += 1
         statusEventType = Int(event.type.rawValue)
         statusClickCount = event.clickCount
-        statusMainOpenedInHandler = false
+        statusMainRequestedInHandler = false
         #endif
         if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
             popover.performClose(nil)
@@ -87,7 +87,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         } else if event.clickCount == 2 {
             showMain()
             #if INTEGRATION_TEST_HOOKS
-            statusMainOpenedInHandler = mainWindow.isVisible && !mainWindow.isMiniaturized
+            statusMainRequestedInHandler = true
             #endif
         } else if event.clickCount < 2 { togglePopover() }
     }

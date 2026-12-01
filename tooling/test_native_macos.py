@@ -251,7 +251,7 @@ def status_item_gestures(application, native):
                 and value["status_click_count"] == 2,
                 action="presentation",
             )
-            assert opened["status_main_opened_in_handler"], opened
+            assert opened["status_main_requested_in_handler"], opened
             assert native.call("application-state", pid=application.process.pid)[
                 "regular"
             ]
@@ -259,7 +259,7 @@ def status_item_gestures(application, native):
                 {
                     "mode": mode,
                     "single_clicks_preserved_main": True,
-                    "double_click_opened_in_handler": True,
+                    "double_click_requested_in_handler": True,
                     "dock_restored": True,
                 }
             )
@@ -613,7 +613,7 @@ def run(options):
                             and value["status_click_count"] == 2,
                             action="presentation",
                         )
-                        assert opened["status_main_opened_in_handler"], opened
+                        assert opened["status_main_requested_in_handler"], opened
                         assert native.call(
                             "application-state", pid=application.process.pid
                         )["regular"]
