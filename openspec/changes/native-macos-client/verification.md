@@ -42,3 +42,24 @@ startup with a panel override, malformed-login repair, helper reconnection and
 exact UTF-8 topic identities. All 15 visual states matched two clean launches;
 the new settings-error PNG was reviewed and the original 14 still matched.
 The final normal CI run must verify the newly committed PNG and aggregate gate.
+
+## Final acceptance
+
+[Run 46657776535](https://github.com/itzephir/anyq/actions/runs/46657776535)
+passed the required **CI passed** gate on `bbdacb3`. Every required category
+succeeded: Rust build/integration and native Ctrl+C on Linux/macOS/Windows,
+architecture/lint, all desktop UI/shell/package profiles, CLI distributions,
+website/browser verification, and the SwiftUI native category. All 15 native
+PNGs passed verify mode without rewriting the baseline. Both production macOS
+architectures passed popup placement and two install/remove/reinstall cycles.
+
+The final production bundle was built and installed locally from the same
+functional source. Its strict signature, absence of the test driver and both
+compiled icon palettes were verified. Installed executable/catalog hashes
+matched the build; the daemon identity and every topics/tasks/task_topics row
+matched before and after replacement. A rollback bundle remains under
+~/.anyq/backups/anyq-before-native-20261201T143426.app.
+
+PR #28 remains separate and stacked on #27. No merge was performed. The final
+tracking/evidence update changes documentation only; its automatic CI rerun
+must complete before a later merge under the repository's protection rules.
