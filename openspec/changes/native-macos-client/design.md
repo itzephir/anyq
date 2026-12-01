@@ -20,6 +20,7 @@ See proposal.md. The existing observation controller is framework independent. P
 - Preserve panel.toml and the canonical branded assets. Port the existing anyq panel composition and semantic tokens, rather than replacing them with default SwiftUI List/Form presentation. Keep the recessed branded topic sidebar, capacity bars, bordered summary cards, compact task table, separate details card, Plex typography, muted selected surfaces and both palettes. AppKit supplies window chrome, menus, focus, scrolling and file selection. A narrow window switches topic navigation into a menu.
 - Compact topic rows are informational. Only the explicit Open window action opens the main window; activating the popover, clicking its contents, refreshing or pressing Return elsewhere must not restore, unminimize or raise the main window. Dock reopen remains an explicit main-window action when no compact interaction is active.
 - Native integration uses isolated real databases/owners and OS input. Test-only control hooks are compiled out of production. Screenshots use displayed WindowServer pixels, configured state, two clean launches, and explicit generate/verify modes with reviewed tracked PNGs. Existing Linux/Windows checks remain required.
+- Linux desktop CI normalizes EC2 regional Ubuntu archives to the primary HTTPS archive before installing the existing dependency sets. Package suites, signing and all tests remain unchanged; this avoids the slow regional downloads observed during cross-platform acceptance.
 
 ## Risks / Trade-offs
 

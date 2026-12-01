@@ -10,6 +10,7 @@ The macOS client should use native windows, controls and menu-bar behavior. The 
 - Share the existing Rust observation controller and preferences through a bundled, bounded JSONL helper; retain the existing daemon and queue semantics.
 - Keep the Tauri client available for Linux and Windows.
 - Build signed native app bundles with the canonical adaptive icon and test real native interaction and reviewed screenshots.
+- Keep cross-platform acceptance reliable by using Ubuntu's primary HTTPS archive for affected Linux CI prerequisites without changing dependency sets or checks.
 
 ## Capabilities
 
