@@ -9,6 +9,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private(set) var statusItem: NSStatusItem!
     let popover = NSPopover()
     private var renderedPreferences: PanelPreferences?
+    private var compactReturnApplication: NSRunningApplication?
     #if INTEGRATION_TEST_HOOKS
     private var testDriver: NativeTestDriver?
     private(set) var statusActionCount = 0
@@ -18,6 +19,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private(set) var mainPresentationCount = 0
     private(set) var reopenCount = 0
     private(set) var lastReopenEvent = ""
+    private(set) var lastCompactReturnPID: Int32 = 0
+    private(set) var lastCompactFocusAccepted = false
     private(set) var contextMenuTracking = false
     #endif
 
@@ -76,6 +79,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         statusMainRequestedInHandler = false
         #endif
         if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
+            restoreCompactFocus()
             popover.performClose(nil)
             if let button = statusItem.button {
                 #if INTEGRATION_TEST_HOOKS
@@ -94,7 +98,15 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
     func togglePopover() {
         guard let button = statusItem.button else { return }
-        if popover.isShown { popover.performClose(nil) } else {
+        if popover.isShown {
+            restoreCompactFocus()
+            popover.performClose(nil)
+        } else {
+            let previous = NSWorkspace.shared.frontmostApplication
+            compactReturnApplication = previous?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : previous
+            #if INTEGRATION_TEST_HOOKS
+            lastCompactReturnPID = compactReturnApplication?.processIdentifier ?? 0
+            #endif
             resizeCompact()
             // Choose the popover as key before activation so AppKit does not restore the main window.
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -105,11 +117,25 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         updateVisibility()
     }
 
+    private func restoreCompactFocus() {
+        let previous = compactReturnApplication
+        compactReturnApplication = nil
+        guard let previous, !previous.isTerminated else { return }
+        NSApp.yieldActivation(to: previous)
+        let accepted = previous.activate(from: .current, options: [])
+        #if INTEGRATION_TEST_HOOKS
+        lastCompactFocusAccepted = accepted
+        #else
+        _ = accepted
+        #endif
+    }
+
     func showMain(topic: String? = nil) {
         #if INTEGRATION_TEST_HOOKS
         mainPresentationCount += 1
         #endif
         if let topic { store.selectedTopic = Data(topic.utf8) }
+        compactReturnApplication = nil
         popover.performClose(nil)
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         mainWindow.deminiaturize(nil)
@@ -124,6 +150,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     @objc func settings(_ sender: Any?) { showSettings() }
 
     @objc private func closeWindows(_ sender: Any?) {
+        compactReturnApplication = nil
         popover.performClose(nil)
         settingsWindow?.close()
         mainWindow.close()
@@ -134,6 +161,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     @objc private func quit(_ sender: Any?) { NSApp.terminate(sender) }
 
     func showSettings() {
+        compactReturnApplication = nil
         popover.performClose(nil)
         if settingsWindow == nil {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 570),
@@ -158,7 +186,17 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         store.setVisible(mainWindow.isVisible && !mainWindow.isMiniaturized || settingsWindow?.isVisible == true || popover.isShown)
     }
 
-    func popoverDidClose(_ notification: Notification) { updateVisibility() }
+    func popoverShouldClose(_ popover: NSPopover) -> Bool {
+        if let event = NSApp.currentEvent, event.type == .keyDown, event.keyCode == 53 {
+            restoreCompactFocus()
+        }
+        return true
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        compactReturnApplication = nil
+        updateVisibility()
+    }
     func windowDidMiniaturize(_ notification: Notification) { updateVisibility() }
     func windowDidDeminiaturize(_ notification: Notification) { updateVisibility() }
     func windowDidBecomeKey(_ notification: Notification) { updateVisibility(); store.refresh() }

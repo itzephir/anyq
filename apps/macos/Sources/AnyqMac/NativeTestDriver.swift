@@ -118,6 +118,8 @@ final class NativeTestDriver {
         result["main_presentation_count"] = application.mainPresentationCount
         result["reopen_count"] = application.reopenCount
         result["last_reopen_event"] = application.lastReopenEvent
+        result["last_compact_return_pid"] = application.lastCompactReturnPID
+        result["last_compact_focus_accepted"] = application.lastCompactFocusAccepted
         result["activation_policy"] = NSApp.activationPolicy().rawValue
         result["context_menu_tracking"] = application.contextMenuTracking
         result["file_picker"] = picker != nil

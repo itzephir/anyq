@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "desktop"))
 from brand_icon import verify_macos_icon
 from fixtures import Fixtures, queue_fingerprint
-from native_session import NativeSession
+from native_session import NativeSession, window_precedes
 
 
 def run(options):
@@ -152,6 +152,50 @@ def run(options):
                     assert native.call("application-state", pid=application.pid)[
                         "regular"
                     ]
+                    main = next(
+                        window
+                        for window in native.call("windows", pid=application.pid)
+                        if window["width"] > 500
+                    )
+                    cover = native.call("fixture-window", visible=True)
+                    try:
+                        native.wait(
+                            "application-state",
+                            pid=application.pid,
+                            predicate=lambda state: not state["active"],
+                        )
+                        native.wait(
+                            "window-order",
+                            predicate=lambda windows: window_precedes(
+                                windows, cover["handle"], main["handle"]
+                            ),
+                        )
+                        native.click_tray(application.pid)
+                        native.wait(
+                            "ax-rect",
+                            pid=application.pid,
+                            identifier="compact-open-window",
+                        )
+                        native.wait(
+                            "application-state",
+                            pid=application.pid,
+                            predicate=lambda state: state["active"],
+                        )
+                        native.key("escape")
+                        native.wait(
+                            "ax-rect",
+                            pid=application.pid,
+                            identifier="compact-open-window",
+                            predicate=lambda rect: rect is None,
+                        )
+                        native.wait(
+                            "window-order",
+                            predicate=lambda windows: window_precedes(
+                                windows, cover["handle"], main["handle"]
+                            ),
+                        )
+                    finally:
+                        native.call("fixture-window", visible=False)
                     native.wait("focus", pid=application.pid)
                     native.key("quit")
                     native.wait(
@@ -202,6 +246,7 @@ def run(options):
                             "compact_window": compact,
                             "cmd_q_hides_dock_preserves_owner": True,
                             "status_double_click_restores_main_and_dock": True,
+                            "compact_dismiss_preserves_background_main": True,
                             "explicit_quit": "compact"
                             if cycle == 0
                             else "context-menu",

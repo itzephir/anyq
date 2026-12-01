@@ -16,7 +16,7 @@ from PIL import ImageGrab
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "desktop"))
 from fixtures import Fixtures, queue_fingerprint, unavailable_observation
-from native_session import NativeSession
+from native_session import NativeSession, window_precedes
 from screenshots import Screenshots, changed_pixels
 
 
@@ -142,14 +142,6 @@ def capture(rect, comparison, inset):
 
 
 def compact_independence(application, native):
-    def precedes(windows, first, second):
-        order = [window["handle"] for window in windows]
-        return (
-            first in order
-            and second in order
-            and order.index(first) < order.index(second)
-        )
-
     def exercise(expected_visible, expected_minimized, cover=None):
         native.click_tray(application.process.pid)
         application.wait(lambda value: value["popover"] and value["active"])
@@ -175,7 +167,7 @@ def compact_independence(application, native):
         if cover:
             native.wait(
                 "window-order",
-                predicate=lambda windows: precedes(
+                predicate=lambda windows: window_precedes(
                     windows, opened["main_window_number"], cover["handle"]
                 ),
             )
@@ -191,7 +183,7 @@ def compact_independence(application, native):
         main = application.call("presentation")["main_window_number"]
         native.wait(
             "window-order",
-            predicate=lambda windows: precedes(windows, cover["handle"], main),
+            predicate=lambda windows: window_precedes(windows, cover["handle"], main),
         )
         exercise(True, False, cover)
     finally:
@@ -201,6 +193,26 @@ def compact_independence(application, native):
 def status_item_gestures(application, native):
     interval = native.call("double-click-interval")
     evidence = []
+
+    def assert_preserved(before, cover):
+        # Negative gesture coverage spans two system double-click
+        # intervals; poll throughout to catch delayed window restoration.
+        deadline = time.monotonic() + 2 * interval
+        while True:
+            state = application.call("presentation")
+            assert (
+                state["main_presentation_count"] == before["main_presentation_count"]
+            ), state
+            assert state["main_visible"] == before["main_visible"], state
+            assert state["main_minimized"] == before["main_minimized"], state
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.02)
+        if cover:
+            order = [window["handle"] for window in native.call("window-order")]
+            assert order.index(cover["handle"]) < order.index(
+                before["main_window_number"]
+            ), order
 
     for mode in ("closed", "menu-bar-only", "minimized", "background"):
         application.call("show_main")
@@ -217,31 +229,38 @@ def status_item_gestures(application, native):
         else:
             cover = native.call("fixture-window", visible=True)
             application.wait(lambda value: not value["active"])
+            main = application.call("presentation")["main_window_number"]
+            native.wait(
+                "window-order",
+                predicate=lambda windows: window_precedes(
+                    windows, cover["handle"], main
+                ),
+            )
 
         try:
             before = application.call("presentation")
             for expected_popover in (True, False):
                 native.click_tray(application.process.pid)
                 application.wait(lambda value: value["popover"] == expected_popover)
-                # Negative gesture coverage spans two system double-click
-                # intervals; poll throughout to catch delayed window restoration.
-                deadline = time.monotonic() + 2 * interval
-                while True:
-                    state = application.call("presentation")
-                    assert (
-                        state["main_presentation_count"]
-                        == before["main_presentation_count"]
-                    ), state
-                    assert state["main_visible"] == before["main_visible"], state
-                    assert state["main_minimized"] == before["main_minimized"], state
-                    if time.monotonic() >= deadline:
-                        break
-                    time.sleep(0.02)
-                if cover:
-                    order = [window["handle"] for window in native.call("window-order")]
-                    assert order.index(cover["handle"]) < order.index(
-                        before["main_window_number"]
-                    ), order
+                assert_preserved(before, cover)
+
+            native.click_tray(application.process.pid)
+            application.wait(lambda value: value["popover"] and value["active"])
+            native.key("escape")
+            application.wait(lambda value: not value["popover"])
+            assert_preserved(before, cover)
+
+            native.click_tray(application.process.pid)
+            application.wait(lambda value: value["popover"] and value["active"])
+            native.click_tray(application.process.pid, right=True)
+            native.wait("menu-open", pid=application.process.pid)
+            native.key("escape")
+            native.wait(
+                "menu-open",
+                pid=application.process.pid,
+                predicate=lambda opened: not opened,
+            )
+            assert_preserved(before, cover)
 
             native.click_tray(application.process.pid, double_click=True)
             opened = application.wait(
@@ -255,10 +274,19 @@ def status_item_gestures(application, native):
             assert native.call("application-state", pid=application.process.pid)[
                 "regular"
             ]
+            if cover:
+                native.wait(
+                    "window-order",
+                    predicate=lambda windows: window_precedes(
+                        windows, opened["main_window_number"], cover["handle"]
+                    ),
+                )
             evidence.append(
                 {
                     "mode": mode,
                     "single_clicks_preserved_main": True,
+                    "escape_preserved_main": True,
+                    "context_menu_preserved_main": True,
                     "double_click_requested_in_handler": True,
                     "dock_restored": True,
                 }

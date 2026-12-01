@@ -10,6 +10,13 @@ import time
 from pathlib import Path
 
 
+def window_precedes(windows, first, second):
+    order = [window["handle"] for window in windows]
+    return (
+        first in order and second in order and order.index(first) < order.index(second)
+    )
+
+
 class NativeSession:
     def __init__(self, directory, environment=None, validate_status_item=False):
         self.validate_status_item = validate_status_item
