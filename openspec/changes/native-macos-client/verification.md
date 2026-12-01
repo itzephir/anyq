@@ -26,9 +26,11 @@ with a retained owner and unchanged queue data.
 The Intel host exposed a stale menu-bar accessibility frame: it reported x=1889
 while the displayed icon was near x=1676. The native input adapter now validates
 coordinates through a global native accessibility hit test, preserving real
-first-click acceptance instead of clicking a stale position. Current-head Intel
-acceptance and complete aggregate CI remain pending; no exception or skipped
-platform is accepted.
+first-click acceptance instead of clicking a stale position. The three native jobs in [run 46653242087](https://github.com/itzephir/anyq/actions/runs/46653242087)
+passed from 76a9624: reviewed screenshot verification and production ARM64/Intel
+install/remove/reinstall, including actual popup placement. No exception or
+skipped platform is accepted. Final aggregate checks after the startup/login
+repair additions remain pending.
 
 Additional native cases verify distinct UTF-8 topic identities and helper
 failure/reconnection without releasing ownership. Final current-head results

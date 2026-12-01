@@ -45,7 +45,11 @@ struct SettingsView: View {
                     Text(store.text("login_hint")).font(.caption).foregroundStyle(.secondary)
                     if let error = store.autolaunchError {
                         Text(store.text("login_error") + ": " + error).font(.caption).foregroundStyle(.red)
-                        Button(store.text("retry")) { store.readAutolaunch() }
+                        HStack {
+                            Button(store.text("retry")) { store.readAutolaunch() }
+                            Button(store.text("remove_login")) { store.setAutolaunch(false) }
+                                .disabled(store.autolaunchPending).accessibilityIdentifier("remove-login-registration")
+                        }
                     }
                 }
                 if let error = store.actionError {

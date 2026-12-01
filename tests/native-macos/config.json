@@ -185,6 +185,19 @@
       "topic": null,
       "task": null,
       "max_height": 240
+    },
+    {
+      "id": "settings-login-error-light",
+      "theme": "light",
+      "surface": "settings",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "login_error": true
     }
   ],
   "fixtures": {

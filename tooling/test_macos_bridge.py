@@ -123,11 +123,21 @@ def run(cli, executable):
             bridge.wait(lambda value: value.get("event") == "protocol_error")
             assert bridge.call("get_state")["value"]["preferences"] == preferences
             bridge.close()
+            fixtures.call(["daemon", "stop"], primary)
+            deadline = time.monotonic() + 15
+            while fixtures.call(["daemon", "status"], primary).startswith(
+                "daemon is running"
+            ):
+                assert time.monotonic() < deadline
+                time.sleep(0.02)
             bridge = Bridge(executable, fixtures.environment)
             persisted = bridge.wait(lambda value: value.get("event") == "state")[
                 "value"
             ]
             assert persisted["preferences"] == preferences
+            owner = fixtures.call(["daemon", "status"], primary)
+            assert owner.startswith("daemon is running"), owner
+            assert not Path(preferences["database_override"]).exists()
             reply = bridge.call(
                 "save_preferences",
                 preferences={

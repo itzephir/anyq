@@ -79,9 +79,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let config_path = home.join(".anyq/config.toml");
     let preference_path = home.join(".anyq/panel.toml");
     let owner_executable = anyq_autolaunch_impl::retain_launcher(&home)?;
+    let configuration_directory = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from);
     let autolaunch = anyq_autolaunch_impl::open(
         &home,
-        None,
+        configuration_directory.as_deref(),
         &std::env::current_exe()?,
         Arc::new(AtomicBool::new(false)),
     )?;
@@ -100,6 +101,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         selection.path = anyq_daemon_impl::canonical_database_path(&absolute).unwrap_or(absolute);
         Ok(selection)
     });
+    let default_database = resolve(&PanelPreferences::default())
+        .ok()
+        .map(|selection| selection.path);
+    let startup_executable = owner_executable.clone();
     let default_resolve = resolve.clone();
     let observe = Arc::new(move |path: &Path, cancelled: Arc<AtomicBool>| {
         let startup = match default_resolve(&PanelPreferences::default()) {
@@ -146,6 +151,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 )?;
             }
         }
+    }
+    if let Some(path) = default_database {
+        let _ = anyq_daemon_impl::ensure_owner(
+            &path,
+            Arc::new(AtomicBool::new(false)),
+            Some(&startup_executable),
+        );
     }
     transport::serve(controller, autolaunch)?;
 

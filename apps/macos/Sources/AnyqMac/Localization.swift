@@ -8,6 +8,7 @@ enum Localization {
     }
 
     static let english = [
+        "remove_login": "Remove login registration",
         "language_en": "English", "language_ru": "Русский",
         "capacity": "Capacity", "queue": "Local queue", "topics": "Topics", "all_topics": "All topics",
         "search_topics": "Find a topic", "search_tasks": "Find a task", "tasks": "Current tasks",
@@ -37,6 +38,7 @@ enum Localization {
     ]
 
     static let russian = [
+        "remove_login": "Удалить запуск при входе",
         "language_en": "English", "language_ru": "Русский",
         "capacity": "Вместимость", "queue": "Локальная очередь", "topics": "Топики", "all_topics": "Все топики",
         "search_topics": "Найти топик", "search_tasks": "Найти задачу", "tasks": "Текущие задачи",

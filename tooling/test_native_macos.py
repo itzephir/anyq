@@ -197,6 +197,23 @@ def integration(application, native, fixtures, database, config):
         lambda value: value["settings"] is None
         and value["state"]["preferences"]["database_override"] is not None
     )
+    registration = (
+        fixtures.home / "Library/LaunchAgents/com.itzephir.anyq.autolaunch.plist"
+    )
+    registration.parent.mkdir(parents=True, exist_ok=True)
+    registration.write_text("invalid native login registration")
+    application.call("show_settings")
+    application.wait(
+        lambda value: value["autolaunch_error"] is not None, action="presentation"
+    )
+    click_identifier(native, application, "remove-login-registration", role="AXButton")
+    application.wait(
+        lambda value: value["autolaunch"] is False
+        and value["autolaunch_error"] is None,
+        action="presentation",
+    )
+    assert not registration.exists()
+    application.call("close_settings")
     preferences = fixtures.home / ".anyq/panel.toml"
     assert str(database) in preferences.read_text()
     application.call("show_main")
@@ -329,6 +346,13 @@ def run(options):
                     preference.write_text(
                         f'theme = "{case["theme"]}"\nlanguage = "{case["language"]}"\n'
                     )
+                    if case.get("login_error"):
+                        registration = (
+                            home
+                            / "Library/LaunchAgents/com.itzephir.anyq.autolaunch.plist"
+                        )
+                        registration.parent.mkdir(parents=True, exist_ok=True)
+                        registration.write_text("invalid native login registration")
                     application = Application(
                         options.app.resolve(),
                         output / "control",
@@ -360,6 +384,17 @@ def run(options):
                             pid=application.process.pid,
                             identifier="launch-at-login",
                         )
+                        if case.get("login_error"):
+                            application.wait(
+                                lambda value: value["autolaunch_error"] is not None,
+                                action="presentation",
+                            )
+                            native.wait(
+                                "ax-rect",
+                                pid=application.process.pid,
+                                identifier="remove-login-registration",
+                                role="AXButton",
+                            )
                     result = application.call()
                     rect = result[
                         {"main": "main", "settings": "settings", "compact": "compact"}[
