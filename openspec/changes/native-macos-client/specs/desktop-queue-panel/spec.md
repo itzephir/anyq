@@ -18,6 +18,11 @@ The macOS client SHALL use native macOS windows, controls, menus and file select
 ### Requirement: Distinct macOS status-item actions
 A normal left click on the macOS menu-bar icon SHALL toggle an anchored transient popover. Right or Control click SHALL show the native context menu. Escape and interaction outside the popover SHALL dismiss it. Closing the main window SHALL leave both status-item actions usable.
 
+#### Scenario: Immediate status-item double click
+- **WHEN** macOS delivers the second left click of a double click on the status item
+- **THEN** the main window opens directly in that event handler without a delayed gesture timer or dependency on a later reopen event
+- **AND** two clicks classified as separate single clicks only open and close the compact summary without subsequently restoring the main window
+
 #### Scenario: Left click on macOS 27
 - **WHEN** the user left-clicks the menu-bar icon with the main window closed
 - **THEN** the compact queue summary opens instead of the context menu
@@ -39,12 +44,16 @@ A normal left click on the macOS menu-bar icon SHALL toggle an anchored transien
 - **THEN** the compact summary remains open and does not open or raise the main window
 
 ### Requirement: Separate macOS window dismissal and application exit
-Command-Q SHALL close the client's interface windows while preserving its Dock presence, menu-bar icon, observation helper and daemon. The compact summary SHALL provide a localized explicit Quit action that terminates the graphical client and observation helper without stopping the daemon or changing task ownership.
+Command-Q SHALL close the client's interface windows and remove its Dock presence while preserving its menu-bar icon, observation helper and daemon. Explicit main-window opening SHALL restore Dock presence. The compact summary SHALL provide a localized explicit Quit action that terminates the graphical client and observation helper without stopping the daemon or changing task ownership.
 
 #### Scenario: Command-Q from the main window
 - **WHEN** the user presses Command-Q with the main window active
-- **THEN** the window closes, the application remains in the Dock, and left-clicking the menu-bar icon still opens the compact summary
+- **THEN** the window closes, the application leaves the Dock, and left-clicking the menu-bar icon still opens the compact summary
 - **AND** the daemon identity and queue contents remain unchanged
+
+#### Scenario: Restore main and Dock presence
+- **WHEN** the menu-bar-only user explicitly opens the main window through the compact action or a status-item double click
+- **THEN** the main window opens and the application returns to the Dock
 
 #### Scenario: Explicit compact Quit
 - **WHEN** the user chooses Quit in the compact summary

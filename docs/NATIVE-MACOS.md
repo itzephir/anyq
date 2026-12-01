@@ -1,13 +1,16 @@
 # Native macOS client
 
 The macOS application uses SwiftUI views hosted in AppKit windows and an
-NSPopover anchored to NSStatusItem. Left-click toggles the summary; right-click
+NSPopover anchored to NSStatusItem. Left-click toggles the summary; a native
+double click opens the main window directly on the second click without a
+gesture-delay timer. Right-click
 or Control-click presents a native context menu. The menu is presented explicitly
 and is never assigned permanently to the status item, including on macOS 27.
 Escape and clicking outside dismiss the transient popover. Closing the main
 window leaves the menu-bar icon available; Dock activation restores the window.
-Command-Q closes the interface windows while keeping the application in the Dock,
-its menu-bar popover, observation helper and daemon running. The compact footer's
+Command-Q closes the interface windows and removes the application from the Dock,
+keeping its menu-bar popover, observation helper and daemon running. Explicit
+main-window opening restores Dock presence. The compact footer's
 power button offers explicit localized Quit. Explicit Quit in the compact panel,
 application menu or context menu terminates the graphical client and its
 observation helper, preserving the daemon and task ownership.
@@ -26,8 +29,9 @@ come from branding/; fonts and their licenses remain in apps/desktop/ui/assets.
 default blue List selections or grouped Form chrome replacing the product design.
 Native scrollers reserve a fixed ten-point gutter with or without overflow;
 AppKit cannot change document width when its preferred scroller style changes.
-Compact topic rows are informational. Only the explicit Open window button opens
-the main window; compact activation, row clicks, refresh and unassigned Return
+Compact topic rows are informational. The explicit Open window button or a
+status-item double click opens the main window; compact activation, row clicks,
+refresh and unassigned Return
 leave closed, minimized or background main windows in place. Native acceptance
 checks window ordering against another independently owned application window.
 
@@ -82,8 +86,9 @@ shared-runtime regression target during migration.
 The required native-macos CI category verifies real SwiftUI controls and OS
 input, source selection with NSOpenPanel, preferences, stale recovery, popup
 left/right clicks, Escape, click-away, Command-Q window dismissal, explicit compact
-Quit and stable layout. Native process inspection verifies the regular Dock
-activation policy survives Command-Q, and the popover can still open afterward.
+Quit and stable layout. Native process inspection verifies that accessory
+activation policy follows Command-Q, the popover can still open
+afterward, and explicit main opening restores regular Dock activation policy.
 Production ARM64/Intel
 packages are installed/removed/reinstalled twice while their retained owner and
 all task/topic rows survive. The shared helper also runs real-process boundary
@@ -106,7 +111,7 @@ WindowServer pixels at native scale. Its configured four-point inset excludes th
 WindowServer's dithered border and rounded frame. All application controls remain
 inside this region; native accessibility bounds are asserted before capture.
 Analysis of two clean runs found differences only within that native frame;
-all 19 application states pass the documented comparison between independent launches. A test-owned opaque background window fixes
+all configured application states pass the documented comparison between independent launches. A test-owned opaque background window fixes
 the pixels behind translucent native chrome without changing system settings or
 masking any captured application pixels. Interaction runs separately from visual
 fixtures; either suite failing still fails the required category. Two

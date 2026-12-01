@@ -198,6 +198,78 @@ def compact_independence(application, native):
         native.call("fixture-window", visible=False)
 
 
+def status_item_gestures(application, native):
+    interval = native.call("double-click-interval")
+    evidence = []
+
+    for mode in ("closed", "menu-bar-only", "minimized", "background"):
+        application.call("show_main")
+        cover = None
+        if mode == "closed":
+            application.call("close_main")
+        elif mode == "menu-bar-only":
+            native.wait("focus", pid=application.process.pid)
+            native.key("quit")
+            application.wait(lambda value: not value["main_visible"])
+        elif mode == "minimized":
+            application.call("minimize_main")
+            application.wait(lambda value: value["main_minimized"])
+        else:
+            cover = native.call("fixture-window", visible=True)
+            application.wait(lambda value: not value["active"])
+
+        try:
+            before = application.call("presentation")
+            for expected_popover in (True, False):
+                native.click_tray(application.process.pid)
+                application.wait(lambda value: value["popover"] == expected_popover)
+                # Negative gesture coverage spans two system double-click
+                # intervals; poll throughout to catch delayed window restoration.
+                deadline = time.monotonic() + 2 * interval
+                while True:
+                    state = application.call("presentation")
+                    assert (
+                        state["main_presentation_count"]
+                        == before["main_presentation_count"]
+                    ), state
+                    assert state["main_visible"] == before["main_visible"], state
+                    assert state["main_minimized"] == before["main_minimized"], state
+                    if time.monotonic() >= deadline:
+                        break
+                    time.sleep(0.02)
+                if cover:
+                    order = [window["handle"] for window in native.call("window-order")]
+                    assert order.index(cover["handle"]) < order.index(
+                        before["main_window_number"]
+                    ), order
+
+            native.click_tray(application.process.pid, double_click=True)
+            opened = application.wait(
+                lambda value: value["main_visible"]
+                and not value["main_minimized"]
+                and not value["popover"]
+                and value["status_click_count"] == 2,
+                action="presentation",
+            )
+            assert opened["status_main_opened_in_handler"], opened
+            assert native.call("application-state", pid=application.process.pid)[
+                "regular"
+            ]
+            evidence.append(
+                {
+                    "mode": mode,
+                    "single_clicks_preserved_main": True,
+                    "double_click_opened_in_handler": True,
+                    "dock_restored": True,
+                }
+            )
+        finally:
+            if cover:
+                native.call("fixture-window", visible=False)
+
+    return evidence
+
+
 def integration(application, native, fixtures, database, config):
     before = queue_fingerprint(database)
     owner = fixtures.call(["daemon", "status"], database)
@@ -225,7 +297,7 @@ def integration(application, native, fixtures, database, config):
     native.key("quit")
     closed = application.wait(lambda value: value["main"] is None)
     assert closed["helper_pid"] == helper
-    assert native.call("application-state", pid=application.process.pid)["regular"]
+    assert native.call("application-state", pid=application.process.pid)["accessory"]
     assert fixtures.call(["daemon", "status"], database) == owner
     assert queue_fingerprint(database) == before
     native.click_tray(application.process.pid)
@@ -267,6 +339,10 @@ def integration(application, native, fixtures, database, config):
     finally:
         native.call("fixture-window", visible=False)
     compact_independence(application, native)
+    gestures = status_item_gestures(application, native)
+    (fixtures.home.parent / "status-item-gestures.json").write_text(
+        json.dumps(gestures, indent=2)
+    )
     application.call("show_settings")
     click_identifier(native, application, "automatic-source", role="AXCheckBox")
     click_identifier(native, application, "choose-database")
@@ -356,7 +432,7 @@ def integration(application, native, fixtures, database, config):
                 "compact_independent_closed_minimized_background": True,
                 "compact_topics_and_return_informational": True,
                 "explicit_open_window": True,
-                "cmd_q_closes_window_keeps_dock_and_helper": True,
+                "cmd_q_closes_window_hides_dock_keeps_helper": True,
                 "file_picker_and_save": True,
                 "stale_recovery": True,
                 "owner_preserved": owner,
@@ -523,6 +599,24 @@ def run(options):
                         and [value["main"]["width"], value["main"]["height"]]
                         == case["viewport"]
                     )
+                    if case.get("open_with_status_double_click"):
+                        native.wait("focus", pid=application.process.pid)
+                        native.key("quit")
+                        application.wait(lambda value: not value["main_visible"])
+                        assert native.call(
+                            "application-state", pid=application.process.pid
+                        )["accessory"]
+                        native.click_tray(application.process.pid, double_click=True)
+                        opened = application.wait(
+                            lambda value: value["main_visible"]
+                            and not value["popover"]
+                            and value["status_click_count"] == 2,
+                            action="presentation",
+                        )
+                        assert opened["status_main_opened_in_handler"], opened
+                        assert native.call(
+                            "application-state", pid=application.process.pid
+                        )["regular"]
                     if case["surface"] == "compact":
                         application.call("close_main")
                         application.call("toggle_compact")

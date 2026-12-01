@@ -113,6 +113,12 @@ final class NativeTestDriver {
         result["active"] = NSApp.isActive
         result["status_action_count"] = application.statusActionCount
         result["status_event_type"] = application.statusEventType
+        result["status_click_count"] = application.statusClickCount
+        result["status_main_opened_in_handler"] = application.statusMainOpenedInHandler
+        result["main_presentation_count"] = application.mainPresentationCount
+        result["reopen_count"] = application.reopenCount
+        result["last_reopen_event"] = application.lastReopenEvent
+        result["activation_policy"] = NSApp.activationPolicy().rawValue
         result["context_menu_tracking"] = application.contextMenuTracking
         result["file_picker"] = picker != nil
         result["picker_sheet"] = picker?.attachedSheet != nil

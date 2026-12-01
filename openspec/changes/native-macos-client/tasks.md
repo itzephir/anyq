@@ -26,3 +26,8 @@
 
 - [x] 5.1 Make Command-Q close the interface windows while keeping the regular Dock application, menu-bar popover, helper and daemon running; provide a localized explicit Quit action in the compact footer and verify both paths through real OS input in test and production bundles.
 - [x] 5.2 Review deterministic replacement compact screenshots in both themes, run required checks and CI, update the PR and install the app while preserving the running owner and queue.
+
+## 6. Immediate status-item gestures and menu-bar-only dismissal
+
+- [ ] 6.1 Handle native status-item double clicks immediately and keep single-click toggles independent of main-window reopening; make Command-Q remove Dock presence while retaining the menu-bar app, with explicit main opening restoring Dock presence. Cover native input and production lifecycle boundaries.
+- [ ] 6.2 Verify the existing native screenshot baseline and required checks, update the PR and install the corrected bundle with the same daemon and queue.

@@ -13,6 +13,11 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private var testDriver: NativeTestDriver?
     private(set) var statusActionCount = 0
     private(set) var statusEventType = -1
+    private(set) var statusClickCount = 0
+    private(set) var statusMainOpenedInHandler = false
+    private(set) var mainPresentationCount = 0
+    private(set) var reopenCount = 0
+    private(set) var lastReopenEvent = ""
     private(set) var contextMenuTracking = false
     #endif
 
@@ -67,6 +72,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         #if INTEGRATION_TEST_HOOKS
         statusActionCount += 1
         statusEventType = Int(event.type.rawValue)
+        statusClickCount = event.clickCount
+        statusMainOpenedInHandler = false
         #endif
         if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
             popover.performClose(nil)
@@ -77,7 +84,12 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
                 #endif
                 NSMenu.popUpContextMenu(contextMenu(), with: event, for: button)
             }
-        } else { togglePopover() }
+        } else if event.clickCount == 2 {
+            showMain()
+            #if INTEGRATION_TEST_HOOKS
+            statusMainOpenedInHandler = mainWindow.isVisible && !mainWindow.isMiniaturized
+            #endif
+        } else if event.clickCount < 2 { togglePopover() }
     }
 
     func togglePopover() {
@@ -94,8 +106,12 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     func showMain(topic: String? = nil) {
+        #if INTEGRATION_TEST_HOOKS
+        mainPresentationCount += 1
+        #endif
         if let topic { store.selectedTopic = Data(topic.utf8) }
         popover.performClose(nil)
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         mainWindow.deminiaturize(nil)
         mainWindow.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -111,6 +127,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         popover.performClose(nil)
         settingsWindow?.close()
         mainWindow.close()
+        if NSApp.activationPolicy() != .accessory { NSApp.setActivationPolicy(.accessory) }
         updateVisibility()
     }
 
@@ -150,6 +167,10 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        #if INTEGRATION_TEST_HOOKS
+        reopenCount += 1
+        lastReopenEvent = NSAppleEventManager.shared().currentAppleEvent?.description ?? "No current Apple event"
+        #endif
         // Status-item activation is not a request to restore another window.
         guard !popover.isShown else { return false }
         showMain()

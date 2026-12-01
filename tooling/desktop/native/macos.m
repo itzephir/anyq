@@ -236,6 +236,7 @@ static id perform(NSDictionary *command) {
         return @{ @"pid":@(getpid()), @"handle":@(fixtureWindow.windowNumber) };
     }
     if ([action isEqual:@"capabilities"]) return @{ @"input":@(CGPreflightPostEventAccess()), @"capture":@(CGPreflightScreenCaptureAccess()), @"screens":@(NSScreen.screens.count) };
+    if ([action isEqual:@"double-click-interval"]) return @(NSEvent.doubleClickInterval);
     if ([action isEqual:@"ax-tree"]) {
         AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
         NSMutableArray *result = [NSMutableArray array];
@@ -258,7 +259,7 @@ static id perform(NSDictionary *command) {
     }
     if ([action isEqual:@"application-state"]) {
         NSRunningApplication *application = [NSRunningApplication runningApplicationWithProcessIdentifier:[command[@"pid"] intValue]];
-        return @{ @"running":@(application && !application.terminated), @"regular":@(application && application.activationPolicy == NSApplicationActivationPolicyRegular), @"active":@(application.active) };
+        return @{ @"running":@(application && !application.terminated), @"regular":@(application && application.activationPolicy == NSApplicationActivationPolicyRegular), @"accessory":@(application && application.activationPolicy == NSApplicationActivationPolicyAccessory), @"active":@(application.active) };
     }
     if ([action isEqual:@"focused-input"]) {
         AXUIElementRef system = AXUIElementCreateSystemWide();
@@ -379,12 +380,17 @@ static id perform(NSDictionary *command) {
         CGEventSetFlags(move, 0);
         CGEventPost(kCGHIDEventTap, move);
         CFRelease(move);
-        for (int down = 1; down >= 0; down--) {
-            CGEventType type = right ? (down ? kCGEventRightMouseDown : kCGEventRightMouseUp) : (down ? kCGEventLeftMouseDown : kCGEventLeftMouseUp);
-            CGEventRef event = CGEventCreateMouseEvent(NULL, type, point, right ? kCGMouseButtonRight : kCGMouseButtonLeft);
-            CGEventSetFlags(event, 0);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
+        int clicks = [command[@"double_click"] boolValue] ? 2 : 1;
+        for (int click = 1; click <= clicks; click++) {
+            if (click > 1) [NSThread sleepForTimeInterval:MIN(0.04, NSEvent.doubleClickInterval / 4)];
+            for (int down = 1; down >= 0; down--) {
+                CGEventType type = right ? (down ? kCGEventRightMouseDown : kCGEventRightMouseUp) : (down ? kCGEventLeftMouseDown : kCGEventLeftMouseUp);
+                CGEventRef event = CGEventCreateMouseEvent(NULL, type, point, right ? kCGMouseButtonRight : kCGMouseButtonLeft);
+                CGEventSetFlags(event, 0);
+                CGEventSetIntegerValueField(event, kCGMouseEventClickState, click);
+                CGEventPost(kCGHIDEventTap, event);
+                CFRelease(event);
+            }
         }
     } else if ([action isEqual:@"key"]) {
         key([command[@"code"] unsignedShortValue], [command[@"flags"] unsignedLongLongValue]);

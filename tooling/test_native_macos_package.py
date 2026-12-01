@@ -96,7 +96,7 @@ def run(options):
                     )
                     assert application.poll() is None
                     assert native.call("application-state", pid=application.pid)[
-                        "regular"
+                        "accessory"
                     ]
                     assert fixtures.call(["daemon", "status"], database) == owner_status
                     assert queue_fingerprint(database) == before
@@ -140,6 +140,34 @@ def run(options):
                     assert (
                         tray["y"] <= compact["y"] <= tray["y"] + tray["height"] + 60
                     ), (tray, compact)
+                    native.key("escape")
+                    native.click_tray(application.pid, double_click=True)
+                    native.wait(
+                        "windows",
+                        pid=application.pid,
+                        predicate=lambda windows: any(
+                            window["width"] > 500 for window in windows
+                        ),
+                    )
+                    assert native.call("application-state", pid=application.pid)[
+                        "regular"
+                    ]
+                    native.wait("focus", pid=application.pid)
+                    native.key("quit")
+                    native.wait(
+                        "windows",
+                        pid=application.pid,
+                        predicate=lambda windows: not any(
+                            window["width"] > 500 for window in windows
+                        ),
+                    )
+                    assert native.call("application-state", pid=application.pid)[
+                        "accessory"
+                    ]
+                    native.click_tray(application.pid)
+                    native.wait(
+                        "ax-rect", pid=application.pid, identifier="compact-quit"
+                    )
                     if cycle == 0:
                         quit_button = native.wait(
                             "ax-rect",
@@ -172,7 +200,8 @@ def run(options):
                             "left_click_popover": True,
                             "tray_rect": tray,
                             "compact_window": compact,
-                            "cmd_q_preserves_dock_and_owner": True,
+                            "cmd_q_hides_dock_preserves_owner": True,
+                            "status_double_click_restores_main_and_dock": True,
                             "explicit_quit": "compact"
                             if cycle == 0
                             else "context-menu",
