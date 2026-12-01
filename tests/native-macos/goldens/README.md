@@ -31,3 +31,19 @@ The runner pins macOS 15, one native pixel per point, clock, timezone, preferenc
 viewport, topic/task selection, scroll and cleared focus. See
 `tests/native-macos/config.json` and `docs/NATIVE-MACOS.md` for the complete setup
 and separate generation/verification commands.
+
+## Explicit compact Quit
+
+The six compact PNGs were replaced with the reviewed candidates from
+[run 46761162038](https://github.com/itzephir/anyq/actions/runs/46761162038),
+source `c742f05`. Their footer adds a localized explicit Quit power button while
+keeping the existing geometry and themes. The other 13 baseline images remain
+unchanged. The artifact SHA-256 matched GitHub metadata:
+`186c1cec77caa058d1d06792d1381e2241494cb33a2f5cf10674937a1f2c0a9c`.
+
+All 19 states passed independent clean-run comparison under the unchanged
+zero-pixel contract above. Some raw differences were classified as antialiasing
+by that existing comparison; the report retains their counts. Native OS-input
+acceptance also passed Command-Q window dismissal, subsequent popover opening,
+explicit compact Quit and preservation of the daemon and queue. Both production
+architectures passed two install/remove/reinstall cycles with these actions.

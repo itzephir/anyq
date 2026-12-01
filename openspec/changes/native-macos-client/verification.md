@@ -1,5 +1,31 @@
 # Verification
 
+## Command-Q and explicit compact Quit
+
+[Run 46761162038](https://github.com/itzephir/anyq/actions/runs/46761162038)
+passed all three native jobs from `c742f05`. Real OS Command-Q closed the main
+window while native process inspection still reported a regular Dock application;
+its observation helper, daemon identity and queue remained unchanged. A subsequent
+left click opened the compact panel. Its new localized power button exited the
+graphical process with status zero while the same daemon and task rows survived.
+ARM64 and Intel production packages passed the same dismissal and explicit-exit
+paths through two installation cycles. The file-picker harness now observes
+focused native text input and the complete pasted path before pressing Return.
+
+All 19 states passed two independent native captures under the existing visual
+comparison. Six reviewed compact PNGs replace their previous footer, with no
+changes to the other baseline states or comparison settings. Generation evidence
+and artifact digest are recorded in tests/native-macos/goldens/README.md.
+The signed production app is installed at /Applications/anyq.app; executable and
+catalog hashes match the build, both native icon palettes pass, and the original
+daemon identity and every task/topic row were preserved. The rollback copy is
+~/.anyq/backups/anyq-before-native-20261201T233121.app.
+
+All required local checks passed, including warnings-denied Swift production/test
+builds, workspace Clippy/tests, all 35 Ctrl+C cases, architecture, Python lint,
+strict OpenSpec and diff checks. The ordinary PR CI verifies the new tracked PNGs
+and retains all required cross-platform categories.
+
 ## Native design and interaction
 
 The native UI job in [run 46755055370](https://github.com/itzephir/anyq/actions/runs/46755055370)
