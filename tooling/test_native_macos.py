@@ -152,7 +152,7 @@ def compact_independence(application, native):
 
     def exercise(expected_visible, expected_minimized, cover=None):
         native.click_tray(application.process.pid)
-        application.wait(lambda value: value["popover"])
+        application.wait(lambda value: value["popover"] and value["active"])
         click_identifier(native, application, "compact-topic-cpu")
         native.key("enter")
         revision = application.call()["state"]["revision"]
@@ -233,6 +233,9 @@ def integration(application, native, fixtures, database, config):
     native.click_tray(application.process.pid, right=True)
     native.wait("menu-open", pid=application.process.pid)
     native.key("escape")
+    native.wait(
+        "menu-open", pid=application.process.pid, predicate=lambda opened: not opened
+    )
     compact_independence(application, native)
     application.call("show_settings")
     click_identifier(native, application, "automatic-source", role="AXCheckBox")

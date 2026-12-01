@@ -110,6 +110,7 @@ final class NativeTestDriver {
         var result: [String: Any] = ["id": id, "pid": ProcessInfo.processInfo.processIdentifier]
         result["helper_pid"] = application.store.helperPID as Any? ?? NSNull()
         result["popover"] = application.popover.isShown
+        result["active"] = NSApp.isActive
         result["file_picker"] = picker != nil
         result["picker_sheet"] = picker?.attachedSheet != nil
         result["picker_urls"] = picker?.urls.map(\.path) ?? []
@@ -118,6 +119,10 @@ final class NativeTestDriver {
         result["autolaunch_error"] = application.store.autolaunchError as Any? ?? NSNull()
         result["autolaunch_pending"] = application.store.autolaunchPending
         result["compact_size"] = ["width": application.popover.contentSize.width, "height": application.popover.contentSize.height]
+        result["compact_window_class"] = application.popover.contentViewController?.view.window.map { NSStringFromClass(type(of: $0)) } as Any? ?? NSNull()
+        result["compact_is_panel"] = application.popover.contentViewController?.view.window is NSPanel
+        result["application_main_window"] = NSApp.mainWindow?.windowNumber as Any? ?? NSNull()
+        result["application_key_window"] = NSApp.keyWindow?.windowNumber as Any? ?? NSNull()
         result["main"] = rect(application.mainWindow)
         result["main_visible"] = application.mainWindow.isVisible
         result["main_minimized"] = application.mainWindow.isMiniaturized
