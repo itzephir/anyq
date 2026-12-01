@@ -50,7 +50,42 @@ static BOOL matchesMonitor(CGRect frame, NSDictionary *monitor) {
     return CGRectContainsPoint(bounds, CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)));
 }
 
-static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor) {
+static BOOL statusAtPoint(AXUIElementRef system, pid_t pid, NSString *identifier, CGPoint point) {
+    AXUIElementRef hit = NULL;
+    if (AXUIElementCopyElementAtPosition(system, point.x, point.y, &hit) != kAXErrorSuccess || !hit) return NO;
+    id element = CFBridgingRelease(hit);
+    for (NSUInteger depth = 0; element && depth < 8; depth++) {
+        AXUIElementRef current = (__bridge AXUIElementRef)element;
+        if ([attribute(current, CFSTR("AXIdentifier")) isEqual:identifier]) return YES;
+        pid_t owner = 0;
+        AXUIElementGetPid(current, &owner);
+        if (owner == pid && [attribute(current, kAXRoleAttribute) isEqual:(__bridge NSString *)kAXMenuBarItemRole] && [attribute(current, kAXTitleAttribute) length] == 0) return YES;
+        element = attribute(current, kAXParentAttribute);
+    }
+    return NO;
+}
+
+static NSDictionary *visibleStatusItem(AXUIElementRef system, pid_t pid, NSString *identifier, NSDictionary *monitor) {
+    double screenTop = NSScreen.screens.firstObject.frame.size.height;
+    for (NSScreen *screen in NSScreen.screens) {
+        NSRect screenFrame = screen.frame;
+        CGRect bounds = CGRectMake(NSMinX(screenFrame), screenTop - NSMaxY(screenFrame), screenFrame.size.width, screenFrame.size.height);
+        if (!matchesMonitor(bounds, monitor)) continue;
+        double y = bounds.origin.y + MAX(12, NSStatusBar.systemStatusBar.thickness / 2);
+        for (double x = CGRectGetMaxX(bounds) - 3; x >= CGRectGetMinX(bounds); x -= 6) {
+            if (!statusAtPoint(system, pid, identifier, CGPointMake(x, y))) continue;
+            double left = x, right = x, top = y, bottom = y;
+            while (x - left < 100 && statusAtPoint(system, pid, identifier, CGPointMake(left - 1, y))) left--;
+            while (right - x < 100 && statusAtPoint(system, pid, identifier, CGPointMake(right + 1, y))) right++;
+            while (top > CGRectGetMinY(bounds) && y - top < 60 && statusAtPoint(system, pid, identifier, CGPointMake(x, top - 1))) top--;
+            while (bottom - y < 60 && statusAtPoint(system, pid, identifier, CGPointMake(x, bottom + 1))) bottom++;
+            return @{ @"x":@(left), @"y":@(top), @"width":@(right - left + 1), @"height":@(bottom - top + 1), @"source":@"accessibility-hit-test" };
+        }
+    }
+    return nil;
+}
+
+static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor, BOOL validateHit) {
     AXUIElementRef application = AXUIElementCreateApplication(pid);
     id extras = attribute(application, kAXExtrasMenuBarAttribute);
     CFRelease(application);
@@ -68,6 +103,17 @@ static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor) {
         if (!AXValueGetValue((__bridge AXValueRef)position, kAXValueCGPointType, &point) || !AXValueGetValue((__bridge AXValueRef)size, kAXValueCGSizeType, &dimensions)) continue;
         CGRect frame = { point, dimensions };
         if (dimensions.width <= 0 || dimensions.width > 100 || dimensions.height <= 0 || dimensions.height > 100 || !matchesMonitor(frame, monitor)) continue;
+        NSString *identifier = attribute(element, CFSTR("AXIdentifier"));
+        NSString *expectedIdentifier = [NSString stringWithFormat:@"anyq-status-%d", pid];
+        if (validateHit || [identifier isEqual:expectedIdentifier]) {
+            AXUIElementRef system = AXUIElementCreateSystemWide();
+            // Some macOS 26 hosts report a stale status-item frame. Validate
+            // against the visible native hit target before posting mouse input.
+            BOOL visible = statusAtPoint(system, pid, expectedIdentifier, CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)));
+            NSDictionary *actual = visible ? nil : visibleStatusItem(system, pid, expectedIdentifier, monitor);
+            CFRelease(system);
+            if (!visible) return actual;
+        }
         return @{ @"x":@(point.x), @"y":@(point.y), @"width":@(dimensions.width), @"height":@(dimensions.height), @"source":@"accessibility" };
     }
     return nil;
@@ -158,7 +204,7 @@ static id perform(NSDictionary *command) {
     if ([action isEqual:@"tray"]) {
         // macOS 26 hosts status-item windows in Control Center. Accessibility
         // retains the item's application ownership and global click bounds.
-        NSDictionary *item = statusItem([command[@"pid"] intValue], command[@"monitor"]);
+        NSDictionary *item = statusItem([command[@"pid"] intValue], command[@"monitor"], [command[@"validate_hit"] boolValue]);
         if (item) return item;
 
         for (NSDictionary *window in windows([command[@"pid"] intValue])) {

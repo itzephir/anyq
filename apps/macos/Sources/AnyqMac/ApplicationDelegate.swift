@@ -32,6 +32,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
                 button.image = image
             }
             button.setAccessibilityLabel("anyq")
+            button.setAccessibilityIdentifier("anyq-status-\(ProcessInfo.processInfo.processIdentifier)")
             button.toolTip = "anyq"
             button.target = self
             button.action = #selector(statusClicked(_:))
@@ -80,7 +81,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     func showMain(topic: String? = nil) {
-        if let topic { store.selectedTopic = topic }
+        if let topic { store.selectedTopic = Data(topic.utf8) }
         popover.performClose(nil)
         mainWindow.deminiaturize(nil)
         mainWindow.makeKeyAndOrderFront(nil)

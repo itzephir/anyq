@@ -11,7 +11,8 @@ from pathlib import Path
 
 
 class NativeSession:
-    def __init__(self, directory, environment=None):
+    def __init__(self, directory, environment=None, validate_status_item=False):
+        self.validate_status_item = validate_status_item
         source = Path(__file__).parent / "native"
         self.log = (Path(directory) / "native.log").open("ab")
         if sys.platform == "darwin":
@@ -124,6 +125,7 @@ class NativeSession:
             "tray",
             predicate=matches,
             pid=pid,
+            **({"validate_hit": True} if self.validate_status_item else {}),
             **({"monitor": monitor["bounds"]} if monitor else {}),
         )
         self.call(

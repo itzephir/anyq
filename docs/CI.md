@@ -12,10 +12,11 @@ Workflow [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on PRs and
 | Integration tests | Linux, macOS, Windows | SQLite/file adapter suites; CLI aliases/names/config/autocreate, concurrency, shell recovery, isolated Python plugin environment before/after restart, demo; macOS background-policy large-output scenarios; separate required Native Ctrl+C integration tests step |
 | Native distribution | macOS ARM64/Intel, Linux ARM64/x64, Windows x64 | Release build, archive, latest/pinned installation, and download/checksum failure rejection |
 | Desktop packages and native UI | Linux, macOS ARM64/Intel, Windows | Production-package install/launch/remove/reinstall and same-owner/data preservation; controller tests; native UI/daemon integration, platform PNG comparison, real status-host/menu/input and multiple-display scenarios; retained evidence and actual/diff artifacts |
+| Native macOS client | macOS 15, macOS 26 ARM64/Intel | SwiftUI/AppKit real-daemon interaction, deterministic native PNG comparison, source selection, UTF-8 identity and helper recovery; signed production bundle install/reinstall with retained owner and unchanged queue data |
 | Website | Linux | EN/RU selection and interaction tests; static container, HTTP, installers, preserving the working version when an update fails |
 | Website native browser UI | Linux, macOS, Windows | Pinned headed Chromium; real theme controls, persistence, system appearance and favicon HTTP resources; desktop/mobile EN/RU light/dark screen captures from independent browser processes; reviewed PNG comparison |
 | Deploy dev / prod website | Linux, after CI passed | Same-repository PRs update dev.anyq.itzephir.com; main pushes update anyq.itzephir.com. Separate environment keys and forced receiver; HTTPS revision checked after publication |
-| CI passed | Aggregate of all categories | Passes only when Lint, both build/test matrices, distribution, website, website browser UI, and desktop packaging succeed |
+| CI passed | Aggregate of all categories | Passes only when Lint, both build/test matrices, distribution, website, website browser UI, desktop packaging, and the native macOS client succeed |
 
 `CI passed` uses `always()` and checks specific dependency results. Failure, cancelled, and skipped do not pass the gate. Matrices use `fail-fast: false` so an error on one OS does not hide others' results. Only this stable final status is linked to branch protection; renaming it requires updating protection at the same time.
 

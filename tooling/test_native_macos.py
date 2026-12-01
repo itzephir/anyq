@@ -3,7 +3,9 @@
 
 import argparse
 import json
+import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -240,6 +242,51 @@ def run_integration(options, output, configuration, native):
             clock_ms=configuration["clock_ms"],
         )
         integration(application, native, fixtures, database, configuration)
+        unicode_database = fixtures.create("unicode_names")
+        before = queue_fingerprint(unicode_database)
+        application.call(
+            "save_preferences",
+            database_override=str(unicode_database),
+            theme="light",
+            language="en",
+        )
+        application.wait(
+            lambda value: value["state"]["status"] == "live"
+            and value["state"]["path"] == str(unicode_database)
+        )
+        for name, sequence in [("caf\u00e9", 1), ("cafe\u0301", 2)]:
+            application.call("configure", width=900, height=600, topic=name)
+            application.wait(
+                lambda value: value["topic"] == name
+                and value["visible_tasks"] == [sequence]
+            )
+            native.wait(
+                "ax-rect", pid=application.process.pid, identifier=f"task-{sequence}"
+            )
+            native.wait(
+                "ax-rect",
+                pid=application.process.pid,
+                identifier=f"task-{3 - sequence}",
+                predicate=lambda rect: rect is None,
+            )
+        helper = application.call("presentation")["helper_pid"]
+        assert (
+            Path(native.call("process-path", pid=helper)).name == "anyq-panel-service"
+        )
+        os.kill(helper, signal.SIGTERM)
+        application.wait(
+            lambda value: value["status"] == "stale", action="presentation"
+        )
+        click_identifier(native, application, "refresh", role="AXButton")
+        application.wait(
+            lambda value: value["status"] == "live" and value["helper_pid"] != helper,
+            action="presentation",
+        )
+        assert application.call()["state"]["path"] == str(unicode_database)
+        assert queue_fingerprint(unicode_database) == before
+        (output / "unicode-identities.json").write_text(
+            json.dumps({"distinct_utf8_topic_selection": True, "queue_unchanged": True})
+        )
     finally:
         if application:
             application.stop()
@@ -256,7 +303,7 @@ def run(options):
     screenshots = Screenshots(
         output, options.goldens.resolve(), options.mode, visual["comparison"]
     )
-    native = NativeSession(output)
+    native = NativeSession(output, validate_status_item=True)
     capabilities = native.call("capabilities")
     assert capabilities["input"] and capabilities["capture"], capabilities
     failures = []

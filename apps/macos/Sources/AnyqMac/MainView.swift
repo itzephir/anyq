@@ -34,9 +34,9 @@ struct MainView: View {
                             TextField(store.text("search_topics"), text: $store.topicSearch)
                                 .textFieldStyle(.roundedBorder).accessibilityIdentifier("topic-search")
                             Picker(store.text("topics"), selection: $store.selectedTopic) {
-                                Text(store.text("all_topics")).tag(nil as String?)
+                                Text(store.text("all_topics")).tag(nil as Data?)
                                 ForEach(store.topics) { topic in
-                                    Text(topic.name).tag(Optional(topic.name))
+                                    Text(topic.name).tag(Optional(topic.id))
                                 }
                             }.accessibilityElement(children: .contain).accessibilityIdentifier("topic-picker")
                         }.padding(12)

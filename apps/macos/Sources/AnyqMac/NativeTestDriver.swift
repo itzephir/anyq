@@ -53,7 +53,7 @@ final class NativeTestDriver {
             }
             store.topicSearch = request["topic_search"] as? String ?? ""
             store.taskSearch = request["task_search"] as? String ?? ""
-            store.selectedTopic = request["topic"] as? String
+            store.selectedTopic = (request["topic"] as? String).map { Data($0.utf8) }
             store.selectedTask = (request["task"] as? NSNumber)?.uint64Value
             application.mainWindow.makeFirstResponder(nil)
         case "refresh": store.refresh()
@@ -89,6 +89,7 @@ final class NativeTestDriver {
         let picker = NSApp.windows.compactMap { $0 as? NSOpenPanel }.first { $0.isVisible }
         let result: [String: Any] = [
             "id": id, "pid": ProcessInfo.processInfo.processIdentifier,
+            "helper_pid": application.store.helperPID as Any? ?? NSNull(),
             "popover": application.popover.isShown,
             "file_picker": picker != nil,
             "picker_sheet": picker?.attachedSheet != nil,
@@ -97,7 +98,8 @@ final class NativeTestDriver {
             "compact_size": ["width": application.popover.contentSize.width, "height": application.popover.contentSize.height],
             "main": rect(application.mainWindow), "settings": rect(application.settingsWindow),
             "compact": application.popover.isShown ? rect(application.popover.contentViewController?.view.window) : NSNull(),
-            "topic": application.store.selectedTopic as Any? ?? NSNull(),
+            "topic": application.store.topic?.name as Any? ?? NSNull(),
+            "visible_tasks": application.store.tasks.map(\.id),
             "task": application.store.selectedTask as Any? ?? NSNull(),
             "task_search": application.store.taskSearch,
             "topic_search": application.store.topicSearch,

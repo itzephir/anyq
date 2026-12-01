@@ -9,6 +9,10 @@ final class PanelConnection {
     var onMessage: ((Data) -> Void)?
     var onExit: (() -> Void)?
 
+    #if INTEGRATION_TEST_HOOKS
+    var helperPID: Int32? { process.isRunning ? process.processIdentifier : nil }
+    #endif
+
     func start() throws {
         guard let executable = Bundle.main.url(forAuxiliaryExecutable: "anyq-panel-service") else {
             throw CocoaError(.fileNoSuchFile)

@@ -221,6 +221,40 @@
           "test-topic"
         ]
       ]
+    },
+    "unicode_names": {
+      "file": "unicode-names.db",
+      "kind": "queue",
+      "commands": [
+        [
+          "topic",
+          "create",
+          "caf\u00e9",
+          "-c",
+          "1"
+        ],
+        [
+          "topic",
+          "create",
+          "cafe\u0301",
+          "-c",
+          "1"
+        ],
+        [
+          "task",
+          "create",
+          "unicode-first",
+          "-t",
+          "caf\u00e9"
+        ],
+        [
+          "task",
+          "create",
+          "unicode-second",
+          "-t",
+          "cafe\u0301"
+        ]
+      ]
     }
   },
   "backdrop_rgb": "e6e9ed",

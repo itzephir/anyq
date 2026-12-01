@@ -6,7 +6,7 @@ struct QueueView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(store.selectedTopic ?? store.text("all_topics")).font(.custom("IBMPlexSans-Medium", size: 24))
+                Text(store.topic?.name ?? store.text("all_topics")).font(.custom("IBMPlexSans-Medium", size: 24))
                     .lineLimit(1).textSelection(.enabled)
                 HStack(spacing: 24) {
                     summary(store.text("running"), store.topic?.running ?? store.state?.snapshot?.running)

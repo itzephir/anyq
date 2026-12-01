@@ -20,7 +20,7 @@ struct TopicSidebar: View {
                         Text(topic.name).lineLimit(1)
                         Spacer()
                         Text("\(topic.running)/\(topic.capacity)").font(PanelStyle.mono).foregroundStyle(.secondary)
-                    }.tag(TopicSelection.topic(topic.name)).accessibilityIdentifier("topic-" + topic.name).help("\(store.text("queued")): \(topic.queued)")
+                    }.tag(TopicSelection.topic(topic.id)).accessibilityIdentifier("topic-" + topic.name).help("\(store.text("queued")): \(topic.queued)")
                 }
             }.listStyle(.sidebar).accessibilityIdentifier("topic-list")
             if store.topics.isEmpty {

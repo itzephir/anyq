@@ -20,7 +20,7 @@ from native_session import NativeSession
 def run(options):
     output = Path("native-macos-package-results").resolve()
     output.mkdir(parents=True, exist_ok=True)
-    native = NativeSession(output)
+    native = NativeSession(output, validate_status_item=True)
     config = json.loads(Path("tests/desktop/config.json").read_text())
     evidence = []
     try:
@@ -94,10 +94,46 @@ def run(options):
                             window["width"] > 500 for window in windows
                         ),
                     )
-                    native.click_tray(application.pid)
+                    tray = native.click_tray(application.pid)
                     native.wait(
                         "ax-rect", pid=application.pid, identifier="compact-open-window"
                     )
+                    windows = native.wait(
+                        "windows",
+                        pid=application.pid,
+                        predicate=lambda windows: any(
+                            280 < window["width"] < 450 and window["height"] > 100
+                            for window in windows
+                        ),
+                    )
+                    compact = next(
+                        window
+                        for window in windows
+                        if 280 < window["width"] < 450 and window["height"] > 100
+                    )
+                    monitor = next(
+                        monitor
+                        for monitor in native.call("monitors")
+                        if monitor["bounds"]["x"]
+                        <= tray["x"]
+                        < monitor["bounds"]["x"] + monitor["bounds"]["width"]
+                    )
+                    bounds = monitor["bounds"]
+                    center = tray["x"] + tray["width"] / 2
+                    expected = max(
+                        bounds["x"] + compact["width"] / 2,
+                        min(
+                            center, bounds["x"] + bounds["width"] - compact["width"] / 2
+                        ),
+                    )
+                    assert abs(compact["x"] + compact["width"] / 2 - expected) <= 8, (
+                        tray,
+                        compact,
+                        monitor,
+                    )
+                    assert (
+                        tray["y"] <= compact["y"] <= tray["y"] + tray["height"] + 60
+                    ), (tray, compact)
                     native.key("escape")
                     native.click_tray(application.pid, right=True)
                     native.wait("menu-open", pid=application.pid)
@@ -115,6 +151,8 @@ def run(options):
                             "signature": True,
                             "adaptive_icon": True,
                             "left_click_popover": True,
+                            "tray_rect": tray,
+                            "compact_window": compact,
                             "quit_menu": True,
                             "retained_owner": owner_path,
                             "queue_unchanged": True,

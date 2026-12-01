@@ -5,7 +5,7 @@ import SwiftUI
 final class PanelStore: ObservableObject {
     @Published private(set) var state: PanelState?
     @Published private(set) var disconnected = false
-    @Published var selectedTopic: String?
+    @Published var selectedTopic: Data?
     @Published var selectedTask: UInt64?
     @Published var topicSearch = ""
     @Published var taskSearch = ""
@@ -33,12 +33,20 @@ final class PanelStore: ObservableObject {
     var tasks: [QueueTask] {
         (state?.snapshot?.tasks ?? []).filter {
             ["queued", "running"].contains($0.state)
-                && (selectedTopic == nil || $0.topics.contains(selectedTopic!))
+                && (selectedTopic == nil || $0.topics.contains { Data($0.utf8) == selectedTopic! })
                 && (taskSearch.isEmpty || $0.name.localizedCaseInsensitiveContains(taskSearch))
         }
     }
-    var topic: QueueTopic? { state?.snapshot?.topics.first { $0.name == selectedTopic } }
-    var status: String { disconnected ? (state?.snapshot == nil ? "error" : "stale") : state?.status ?? "loading" }
+    var topic: QueueTopic? { state?.snapshot?.topics.first { $0.id == selectedTopic } }
+    var status: String {
+        if disconnected { return state?.snapshot == nil ? "error" : "stale" }
+        if firstState { return state?.snapshot == nil ? "loading" : "stale" }
+        return state?.status ?? "loading"
+    }
+
+    #if INTEGRATION_TEST_HOOKS
+    var helperPID: Int32? { connection?.helperPID }
+    #endif
 
     func text(_ key: String) -> String { Localization.text(key, language: preferences.language) }
 
@@ -50,7 +58,7 @@ final class PanelStore: ObservableObject {
         let current = PanelConnection()
         connection = current
         current.onMessage = { [weak self, weak current] data in
-            guard let self, self.connection === current else { return }
+            guard let self, self.connection === current, !self.disconnected else { return }
             self.receive(data)
         }
         current.onExit = { [weak self, weak current] in
@@ -155,7 +163,7 @@ final class PanelStore: ObservableObject {
         firstState = false
         state = incoming
         disconnected = false
-        if let selectedTopic, !(incoming.snapshot?.topics.contains { $0.name == selectedTopic } ?? false) {
+        if let selectedTopic, !(incoming.snapshot?.topics.contains { $0.id == selectedTopic } ?? false) {
             self.selectedTopic = nil
         }
         if let selectedTask, !tasks.contains(where: { $0.id == selectedTask }) { self.selectedTask = nil }
