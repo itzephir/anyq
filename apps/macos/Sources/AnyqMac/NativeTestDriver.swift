@@ -41,6 +41,26 @@ final class NativeTestDriver {
         case "toggle_compact": application.togglePopover()
         case "show_main": application.showMain()
         case "close_main": application.mainWindow.close()
+        case "minimize_main": application.mainWindow.miniaturize(nil)
+        case "scroll_bottom":
+            func scroll(_ view: NSView) {
+                if let viewport = view as? NSScrollView, let document = viewport.documentView {
+                    viewport.contentView.scroll(to: NSPoint(x: 0, y: max(0, document.bounds.height - viewport.contentSize.height)))
+                    viewport.reflectScrolledClipView(viewport.contentView)
+                }
+                for child in view.subviews { scroll(child) }
+            }
+            if let view = application.mainWindow.contentView { scroll(view) }
+        case "render_preview":
+            // Developer preview only; acceptance always captures actual WindowServer pixels.
+            let view = (request["surface"] as? String == "compact"
+                ? application.popover.contentViewController?.view
+                : request["surface"] as? String == "settings"
+                    ? application.settingsWindow?.contentView : application.mainWindow.contentView)
+            if let view, let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.cacheDisplay(in: view.bounds, to: bitmap)
+                try? bitmap.representation(using: .png, properties: [:])?.write(to: directory.appendingPathComponent("preview.png"))
+            }
         case "show_settings": application.showSettings()
         case "close_settings": application.settingsWindow?.close()
         case "configure":
@@ -99,6 +119,9 @@ final class NativeTestDriver {
         result["autolaunch_pending"] = application.store.autolaunchPending
         result["compact_size"] = ["width": application.popover.contentSize.width, "height": application.popover.contentSize.height]
         result["main"] = rect(application.mainWindow)
+        result["main_visible"] = application.mainWindow.isVisible
+        result["main_minimized"] = application.mainWindow.isMiniaturized
+        result["main_window_number"] = application.mainWindow.windowNumber
         result["settings"] = rect(application.settingsWindow)
         result["compact"] = application.popover.isShown ? rect(application.popover.contentViewController?.view.window) : NSNull()
         result["topic"] = application.store.topic?.name as Any? ?? NSNull()

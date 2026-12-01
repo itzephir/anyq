@@ -198,6 +198,58 @@
       "topic": null,
       "task": null,
       "login_error": true
+    },
+    {
+      "id": "details-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1,
+      "scroll": "bottom"
+    },
+    {
+      "id": "all-topics-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null
+    },
+    {
+      "id": "details-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1,
+      "scroll": "bottom"
+    },
+    {
+      "id": "all-topics-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null
     }
   ],
   "fixtures": {

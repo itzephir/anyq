@@ -9,12 +9,23 @@ window leaves the menu-bar icon available; Dock activation restores the window.
 Quit terminates the graphical client and its observation helper, preserving the
 daemon and task ownership.
 
-The interface inherits the approved personal product foundation: IBM Plex Sans
-and Mono, neutral native surfaces, muted blue emphasis, both themes and EN/RU.
+The interface preserves the existing anyq panel design and approved personal
+product foundation: IBM Plex Sans and Mono, exact semantic colors in both themes,
+the recessed branded topic sidebar with usage bars, bordered summary cards,
+task table, separate details card, restrained selection and EN/RU.
 It adapts navigation to narrow windows and uses system controls, menus, focus,
 file selection and text selection. It offers the same observation-only controls
 as the other desktop clients. The canonical SVG and adaptive application icon
 come from branding/; fonts and their licenses remain in apps/desktop/ui/assets.
+
+`PanelStyle` owns the native equivalents of the tokens in
+`apps/desktop/ui/panel.css`. Shared button, field, row and status styles avoid
+default blue List selections or grouped Form chrome replacing the product design.
+Native overlay scrollers keep document width constant as content overflows.
+Compact topic rows are informational. Only the explicit Open window button opens
+the main window; compact activation, row clicks, refresh and unassigned Return
+leave closed, minimized or background main windows in place. Native acceptance
+checks window ordering against another independently owned application window.
 
 ## Boundaries
 

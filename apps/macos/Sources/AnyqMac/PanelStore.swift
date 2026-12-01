@@ -50,6 +50,8 @@ final class PanelStore: ObservableObject {
 
     func text(_ key: String) -> String { Localization.text(key, language: preferences.language) }
 
+    func displayName(_ name: String) -> String { name.isEmpty ? "``" : name }
+
     func connect() {
         connection?.close()
         failReplies()

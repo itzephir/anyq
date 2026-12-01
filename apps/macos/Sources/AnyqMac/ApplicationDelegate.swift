@@ -42,9 +42,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         popover.delegate = self
         let compact = NSHostingController(rootView: CompactView(
             store: store,
-            open: { [weak self] topic in self?.showMain(topic: topic) },
-            settings: { [weak self] in self?.showSettings() },
-            quit: { NSApp.terminate(nil) }
+            open: { [weak self] in self?.showMain() },
+            settings: { [weak self] in self?.showSettings() }
         ))
         compact.sizingOptions = [.intrinsicContentSize]
         popover.contentViewController = compact
@@ -73,9 +72,10 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         guard let button = statusItem.button else { return }
         if popover.isShown { popover.performClose(nil) } else {
             resizeCompact()
-            NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            NSApp.activate(ignoringOtherApps: true)
             popover.contentViewController?.view.window?.makeKey()
+            popover.contentViewController?.view.window?.makeFirstResponder(nil)
         }
         updateVisibility()
     }
@@ -128,6 +128,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // Status-item activation is not a request to restore another window.
+        guard !popover.isShown else { return false }
         showMain()
         return true
     }

@@ -141,6 +141,63 @@ def capture(rect, comparison, inset):
         time.sleep(0.1)
 
 
+def compact_independence(application, native):
+    def precedes(windows, first, second):
+        order = [window["handle"] for window in windows]
+        return (
+            first in order
+            and second in order
+            and order.index(first) < order.index(second)
+        )
+
+    def exercise(expected_visible, expected_minimized, cover=None):
+        native.click_tray(application.process.pid)
+        application.wait(lambda value: value["popover"])
+        click_identifier(native, application, "compact-topic-cpu")
+        native.key("enter")
+        revision = application.call()["state"]["revision"]
+        click_identifier(native, application, "compact-refresh", role="AXButton")
+        result = application.wait(lambda value: value["state"]["revision"] > revision)
+        assert result["popover"], result
+        assert result["main_visible"] == expected_visible, result
+        assert result["main_minimized"] == expected_minimized, result
+        if cover:
+            order = [window["handle"] for window in native.call("window-order")]
+            assert order.index(cover["handle"]) < order.index(
+                result["main_window_number"]
+            ), order
+        click_identifier(native, application, "compact-open-window", role="AXButton")
+        opened = application.wait(
+            lambda value: value["main"] is not None
+            and not value["main_minimized"]
+            and not value["popover"]
+        )
+        if cover:
+            native.wait(
+                "window-order",
+                predicate=lambda windows: precedes(
+                    windows, opened["main_window_number"], cover["handle"]
+                ),
+            )
+
+    application.call("close_main")
+    application.wait(lambda value: not value["main_visible"])
+    exercise(False, False)
+    application.call("minimize_main")
+    minimized = application.wait(lambda value: value["main_minimized"])
+    exercise(minimized["main_visible"], True)
+    cover = native.call("fixture-window", visible=True)
+    try:
+        main = application.call("presentation")["main_window_number"]
+        native.wait(
+            "window-order",
+            predicate=lambda windows: precedes(windows, cover["handle"], main),
+        )
+        exercise(True, False, cover)
+    finally:
+        native.call("fixture-window", visible=False)
+
+
 def integration(application, native, fixtures, database, config):
     before = queue_fingerprint(database)
     owner = fixtures.call(["daemon", "status"], database)
@@ -176,6 +233,7 @@ def integration(application, native, fixtures, database, config):
     native.click_tray(application.process.pid, right=True)
     native.wait("menu-open", pid=application.process.pid)
     native.key("escape")
+    compact_independence(application, native)
     application.call("show_settings")
     click_identifier(native, application, "automatic-source", role="AXCheckBox")
     click_identifier(native, application, "choose-database")
@@ -235,6 +293,9 @@ def integration(application, native, fixtures, database, config):
                 "escape": True,
                 "click_away": True,
                 "right_menu": True,
+                "compact_independent_closed_minimized_background": True,
+                "compact_topics_and_return_informational": True,
+                "explicit_open_window": True,
                 "file_picker_and_save": True,
                 "stale_recovery": True,
                 "owner_preserved": owner,
@@ -395,6 +456,8 @@ def run(options):
                                 identifier="remove-login-registration",
                                 role="AXButton",
                             )
+                    if case.get("scroll") == "bottom":
+                        application.call("scroll_bottom")
                     result = application.call()
                     rect = result[
                         {"main": "main", "settings": "settings", "compact": "compact"}[

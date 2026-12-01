@@ -26,6 +26,7 @@
 @end
 
 static NSMutableArray *displays;
+static NSWindow *fixtureWindow;
 
 static NSArray *windows(pid_t pid) {
     NSArray *all = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
@@ -163,6 +164,33 @@ static void accessibilityTree(AXUIElementRef element, NSMutableArray *result, NS
 
 static id perform(NSDictionary *command) {
     NSString *action = command[@"action"];
+    if ([action isEqual:@"window-order"]) {
+        NSArray *all = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
+        NSMutableArray *result = [NSMutableArray array];
+        for (NSDictionary *window in all) {
+            if ([window[(id)kCGWindowLayer] intValue] != 0) continue;
+            [result addObject:@{ @"pid":window[(id)kCGWindowOwnerPID], @"handle":window[(id)kCGWindowNumber] }];
+        }
+        return result;
+    }
+    if ([action isEqual:@"fixture-window"]) {
+        if (![command[@"visible"] boolValue]) {
+            [fixtureWindow close];
+            fixtureWindow = nil;
+            [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
+            return @YES;
+        }
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+        if (!fixtureWindow) {
+            fixtureWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 900, 600) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+            fixtureWindow.releasedWhenClosed = NO;
+            fixtureWindow.title = @"Independent application fixture";
+            [fixtureWindow center];
+        }
+        [fixtureWindow makeKeyAndOrderFront:nil];
+        [NSApp activateIgnoringOtherApps:YES];
+        return @{ @"pid":@(getpid()), @"handle":@(fixtureWindow.windowNumber) };
+    }
     if ([action isEqual:@"capabilities"]) return @{ @"input":@(CGPreflightPostEventAccess()), @"capture":@(CGPreflightScreenCaptureAccess()), @"screens":@(NSScreen.screens.count) };
     if ([action isEqual:@"ax-tree"]) {
         AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);

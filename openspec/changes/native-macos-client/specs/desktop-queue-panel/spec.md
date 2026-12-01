@@ -11,6 +11,10 @@ The macOS client SHALL use native macOS windows, controls, menus and file select
 - **WHEN** the user narrows the window
 - **THEN** topic navigation, task inspection, search and settings remain accessible
 
+#### Scenario: Preserve the anyq design system
+- **WHEN** the native client displays main, compact and settings views in either theme
+- **THEN** it preserves the existing anyq semantic colors, Plex typography, topic usage bars, summary cards, task table and details hierarchy, with native macOS window chrome and interaction
+
 ### Requirement: Distinct macOS status-item actions
 A normal left click on the macOS menu-bar icon SHALL toggle an anchored transient popover. Right or Control click SHALL show the native context menu. Escape and interaction outside the popover SHALL dismiss it. Closing the main window SHALL leave both status-item actions usable.
 
@@ -25,3 +29,11 @@ A normal left click on the macOS menu-bar icon SHALL toggle an anchored transien
 #### Scenario: Dismiss and reopen
 - **WHEN** the user dismisses the popover with Escape or an outside click and left-clicks the icon again
 - **THEN** the compact summary opens again
+
+#### Scenario: Compact interaction does not restore the main window
+- **WHEN** the user opens or interacts with the compact summary while the main window is closed, minimized or behind another application
+- **THEN** the main window retains its visibility, minimized state and ordering until the user explicitly chooses Open window
+
+#### Scenario: Informational compact topics
+- **WHEN** the user clicks a compact topic row or presses Return without focusing Open window
+- **THEN** the compact summary remains open and does not open or raise the main window

@@ -8,6 +8,7 @@ enum Localization {
     }
 
     static let english = [
+        "topic_autostart": "Topic autostart", "inherited": "Inherited", "slots": "slots",
         "remove_login": "Remove login registration",
         "language_en": "English", "language_ru": "Русский",
         "capacity": "Capacity", "queue": "Local queue", "topics": "Topics", "all_topics": "All topics",
@@ -38,6 +39,7 @@ enum Localization {
     ]
 
     static let russian = [
+        "topic_autostart": "Автозапуск топика", "inherited": "По умолчанию", "slots": "слотов",
         "remove_login": "Удалить запуск при входе",
         "language_en": "English", "language_ru": "Русский",
         "capacity": "Вместимость", "queue": "Локальная очередь", "topics": "Топики", "all_topics": "Все топики",
