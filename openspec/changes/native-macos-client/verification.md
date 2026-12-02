@@ -1,5 +1,35 @@
 # Verification
 
+## Immediate status gestures and menu-bar-only dismissal
+
+All three native jobs passed in
+[run 46777689349](https://github.com/itzephir/anyq/actions/runs/46777689349)
+from `0deba70`. Real status-item double clicks requested the main window directly
+inside the second-click handler. Separate single clicks, Escape and right-menu
+interaction preserved main-window visibility, minimization and native ordering
+with the main closed, menu-bar-only, minimized and behind another owned app.
+Negative assertions span two system double-click intervals and inspect the
+WindowServer order, not only the main-window presentation counter.
+
+Command-Q switched to accessory activation policy while the client, helper,
+menu-bar icon, daemon and task ownership survived. Explicit main opening restored
+regular Dock policy. Both production architectures passed this lifecycle and
+background compact dismissal through real status clicks and Escape during two
+installation cycles. AppKit's consumed mouse-down is handled by the close
+delegate; context-menu focus transfers happen after native menu tracking ends.
+
+All 23 visual states passed two independent native captures under the unchanged
+comparison. Four new reviewed PNGs cover double-click opening and native context
+menus; the original 19 files match without replacement. Generation and artifact
+integrity evidence are recorded in tests/native-macos/goldens/README.md.
+The signed bundle is installed at /Applications/anyq.app. Both icon palettes,
+installed hashes, daemon identity and every task/topic row were preserved;
+the rollback copy is ~/.anyq/backups/anyq-before-native-20261202T012202.app.
+
+Required local Rust, interruption, architecture, Python, OpenSpec and Swift
+production/test checks passed. Ordinary PR CI verifies the committed PNGs and
+all required cross-platform categories before this correction is finalized.
+
 ## Command-Q and explicit compact Quit
 
 [Run 46761162038](https://github.com/itzephir/anyq/actions/runs/46761162038)

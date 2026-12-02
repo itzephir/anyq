@@ -47,3 +47,20 @@ by that existing comparison; the report retains their counts. Native OS-input
 acceptance also passed Command-Q window dismissal, subsequent popover opening,
 explicit compact Quit and preservation of the daemon and queue. Both production
 architectures passed two install/remove/reinstall cycles with these actions.
+
+## Native gestures and context menus
+
+Four additional PNGs were explicitly generated in
+[run 46777689349](https://github.com/itzephir/anyq/actions/runs/46777689349)
+from `0deba70`: main-window opening through a real status-item double click and
+the native context menu, each with light/dark application preferences. All 23
+states passed independent clean-run comparison; the four new states also matched
+raw pixels. The previous 19 files remain unchanged and match the new renders
+under the same documented comparison. The artifact SHA-256 matched GitHub:
+`97dbf2ca7d2f8f24dfbd339f485b4e2b1533340db021cfdef9ecbb51e5d4b00a`.
+
+Context-menu fixtures leave the pointer at the status item, with no keyboard
+selection. Capture uses the actual WindowServer menu rectangle and the existing
+four-point native-frame inset. The system menu follows the pinned host appearance;
+application preferences still control the main and compact view palettes.
+No masks, resampling, automatic acceptance or comparison changes were introduced.

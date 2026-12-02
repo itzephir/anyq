@@ -34,6 +34,11 @@ status-item double click opens the main window; compact activation, row clicks,
 refresh and unassigned Return
 leave closed, minimized or background main windows in place. Native acceptance
 checks window ordering against another independently owned application window.
+Closing the compact panel through its status item or Escape returns focus to the
+previous application. The close delegate handles mouse-down directly because
+AppKit may consume that click without sending a button action. A context menu
+keeps the compact panel as its key parent until tracking ends, then closes it
+and returns focus unless an explicit window action was chosen.
 
 ## Boundaries
 
