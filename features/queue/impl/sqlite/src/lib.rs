@@ -16,6 +16,7 @@ mod sqlite_tasks;
 mod sqlite_topics;
 mod sqlite_unit_of_work;
 mod storage_error;
+mod stored_task;
 
 #[cfg(test)]
 mod tests;

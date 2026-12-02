@@ -2,6 +2,55 @@ use crate::support::{process::TestProcess, queue::Queue};
 use std::process::Stdio;
 
 #[test]
+fn snapshot_preserves_stopped_predecessors_spare_capacity_and_restart_ownership() {
+    let q = Queue::new();
+    for topic in ["cpu", "gpu", "disk"] {
+        q.topic(topic);
+    }
+    q.task("gpu-owner", &["gpu"]);
+    q.call(&[
+        "task", "create", "first", "-t", "cpu", "-t", "gpu", "--stop",
+    ]);
+    q.task("second", &["cpu"]);
+    q.task("independent", &["disk"]);
+
+    assert_eq!(q.state("first"), "queued");
+    assert_eq!(q.state("second"), "queued");
+    assert_eq!(q.state("independent"), "running");
+    assert_eq!(q.usage("cpu"), 0);
+    assert_eq!(q.raw(&["task", "start", "second"]).status.code(), Some(2));
+
+    q.call(&["topic", "capacity", "cpu", "2"]);
+
+    assert_eq!(q.state("second"), "running");
+    assert_eq!(q.state("first"), "queued");
+    q.task("third", &["cpu"]);
+    assert_eq!(q.state("third"), "queued");
+    q.call(&["topic", "capacity", "cpu", "3"]);
+    assert_eq!(q.state("third"), "running");
+    q.call(&["task", "complete", "gpu-owner"]);
+    assert_eq!(q.state("first"), "queued");
+
+    q.call(&["daemon", "stop"]);
+    q.call(&["daemon", "start"]);
+
+    assert_eq!(q.state("first"), "queued");
+    assert_eq!(q.usage("cpu"), 2);
+    assert_eq!(q.usage("gpu"), 0);
+    assert_eq!(q.usage("disk"), 1);
+    q.call(&["task", "start", "first"]);
+    assert_eq!(q.state("first"), "running");
+    assert_eq!(q.usage("cpu"), 3);
+    assert_eq!(q.usage("gpu"), 1);
+
+    q.call(&["task", "complete", "second"]);
+    q.task("replacement", &["cpu"]);
+
+    assert_eq!(q.state("replacement"), "running");
+    assert_eq!(q.usage("cpu"), 3);
+}
+
+#[test]
 fn completion_and_capacity_promote_tasks_without_any_wait_process() {
     let q = Queue::new();
     q.topic("cpu");
