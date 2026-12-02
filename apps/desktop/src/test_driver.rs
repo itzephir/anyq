@@ -1,7 +1,12 @@
 //! Private, feature-gated native UI test transport; absent from shipping builds.
 use crate::{commands, controller::Controller};
 use serde_json::{Value, json};
-use std::{fs, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::{Duration, Instant},
+};
 use tauri::{Emitter, Manager};
 
 pub struct TestDriver {
@@ -29,6 +34,41 @@ fn write_response(driver: &TestDriver, id: u64, value: Value) -> Result<(), Stri
     )
     .map_err(|error| error.to_string())?;
     fs::rename(temporary, target).map_err(|error| error.to_string())
+}
+
+fn request_resize(
+    window: &tauri::WebviewWindow,
+    driver: &TestDriver,
+    command: &Value,
+) -> Result<(), String> {
+    let size = tauri::LogicalSize::new(
+        command["width"].as_f64().unwrap_or(1000.0),
+        command["height"].as_f64().unwrap_or(700.0),
+    );
+    let Some(name) = command["resize_gate"].as_str() else {
+        return window.set_size(size).map_err(|error| error.to_string());
+    };
+    if Path::new(name).file_name() != Some(std::ffi::OsStr::new(name)) {
+        return Err("resize gate must name a file in the private driver directory".into());
+    }
+
+    let gate = driver.directory.join(name);
+    let window = window.clone();
+    std::thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !gate.is_file() {
+            if Instant::now() >= deadline {
+                eprintln!("Native resize gate did not open: {}", gate.display());
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        if let Err(error) = window.set_size(size) {
+            eprintln!("Deferred native resize failed: {error}");
+        }
+    });
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -136,18 +176,15 @@ pub fn install(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>>
                                         .as_bool()
                                         .map_or(Ok(()), |enabled| window.set_decorations(enabled))
                                 })
+                                .map_err(|error| error.to_string())
                                 .and_then(|()| {
                                     if window.outer_position().is_ok() {
-                                        window.set_position(tauri::LogicalPosition::new(
-                                            10.0, 30.0,
-                                        ))?;
+                                        window
+                                            .set_position(tauri::LogicalPosition::new(10.0, 30.0))
+                                            .map_err(|error| error.to_string())?;
                                     }
-                                    window.set_size(tauri::LogicalSize::new(
-                                        command["width"].as_f64().unwrap_or(1000.0),
-                                        command["height"].as_f64().unwrap_or(700.0),
-                                    ))
-                                })
-                                .map_err(|error| error.to_string()),
+                                    request_resize(&window, &driver, &command)
+                                }),
                             Some("quit" | "close-main") => {
                                 let _ = write_response(
                                     &driver,
@@ -181,7 +218,7 @@ pub fn install(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>>
                         }
                         let script = command["script"].as_str().unwrap_or("return null;");
                         let script = format!(
-                            r#"(async()=>{{try{{await document.fonts.ready;const value=await(async()=>{{{script}}})();await new Promise(r=>{{setTimeout(r,150);requestAnimationFrame(()=>requestAnimationFrame(r));}});await window.__TAURI__.core.invoke('test_report',{{id:{id},payload:{{ok:true,value}}}});}}catch(error){{await window.__TAURI__.core.invoke('test_report',{{id:{id},payload:{{ok:false,error:String(error)}}}});}}}})()"#
+                            r#"(async()=>{{try{{await document.fonts.ready;const value=await(async()=>{{{script}}})();await new Promise(r=>{{setTimeout(r,150);requestAnimationFrame(()=>requestAnimationFrame(r));}});await window.__TAURI__.core.invoke('test_report',{{id:{id},payload:{{ok:true,value,viewport:[innerWidth,innerHeight]}}}});}}catch(error){{await window.__TAURI__.core.invoke('test_report',{{id:{id},payload:{{ok:false,error:String(error)}}}});}}}})()"#
                         );
                         if let Err(error) = window.eval(&script) {
                             let _ = write_response(

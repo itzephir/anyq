@@ -2,9 +2,10 @@
 
 ## Context
 
-The main workflow has a dedicated integration-tests matrix with Python 3.12 on
-Linux, macOS and Windows. Its Cargo suites, Python process tests and runnable
-examples currently execute directly. See proposal.md for motivation.
+The main integration matrix already uses a three-attempt wrapper, but reusable
+desktop, native macOS, distribution and website workflows still invoke their
+integration commands directly. The Wayland native driver can read an old
+viewport before a requested resize has been applied. See proposal.md for scope.
 
 ## Goals / Non-Goals
 
@@ -12,8 +13,8 @@ examples currently execute directly. See proposal.md for motivation.
 ordinary process arguments, environment, working directory and live output, and
 retain the existing required CI gate.
 
-**Non-Goals:** Rerunning entire jobs, retrying builds or prerequisites, changing
-individual test semantics, or extending retries to other CI categories.
+**Non-Goals:** Rerunning entire jobs, retrying builds/lint/ordinary unit tests,
+changing reviewed goldens, or changing the shipping UI.
 
 ## Decisions
 
@@ -26,9 +27,22 @@ individual test semantics, or extending retries to other CI categories.
 - Do not retry negative signal return codes, conventional interruption statuses
   130/143, or the Windows Ctrl+C status. Map Unix signals to shell exit statuses;
   handle KeyboardInterrupt as 130. Existing job timeouts remain the overall bound.
-- Wrap each existing test/example command in the integration-tests job. Keep
-  build and system prerequisite commands direct. Run retry-runner process tests
-  directly before those steps on every OS so a broken retry contract fails CI.
+- Wrap all integration commands across reusable workflows. Wrap the complete
+  D-Bus/display/compositor session rather than its inner test process; GNOME's
+  two independent sessions remain one retry unit. Never nest retry wrappers.
+  Keep builds/prerequisites and ordinary unit tests direct. The retry runner's
+  own process contract suite stays direct on every OS.
+- An optional artifact-directory argument moves failed output into sibling
+  attempt directories before another execution. Artifact uploads include those
+  directories as well as a successful attempt's ordinary output. Tests verify
+  failed evidence survives and subsequent attempts receive a fresh directory.
+- Native resize waits for the requested physical size at the current DPI and a
+  fresh rendered viewport. Decoration corrections follow observed applied
+  geometry, within a deadline, instead of three immediate stale samples.
+- A private file gate defers actual native resizing while the driver observes
+  the old geometry. Real desktop and shell scenarios release it only after
+  several observations, then require the exact viewport and restore the fixture.
+  The gate and transport changes are feature-gated out of shipping builds.
 - Use deterministic child commands with isolated attempt records to verify first
   success, recovery on attempts two and three, the hard limit, final exit status,
   interruption, output and argument/environment/working-directory preservation.
@@ -37,7 +51,7 @@ individual test semantics, or extending retries to other CI categories.
 
 - [Transient failures become green] → Keep every failed attempt in live logs;
   persistent failures still fail the required gate.
-- [Retries consume more job time] → Retry only failed steps, with no delay, and
-  retain the existing 15-minute job timeout.
+- [Retries consume more job time] → Retry only failed steps, with no backoff, and
+  retain existing job timeouts as the total bound.
 - [A failed suite leaves external state] → Keep existing fixture ownership and
   cleanup; the wrapper does not change application state or terminate daemons.

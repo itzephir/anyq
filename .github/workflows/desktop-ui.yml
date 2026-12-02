@@ -57,18 +57,18 @@ jobs:
         env:
           GDK_BACKEND: x11
           WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-        run: dbus-run-session -- xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' sh -c 'openbox >/tmp/anyq-openbox.log 2>&1 & python tooling/test_desktop.py --cli target/debug/anyq --panel target/debug/anyq-panel --mode "$SCREENSHOT_MODE"'
+        run: python tooling/retry_integration.py --artifacts desktop-test-results -- dbus-run-session -- xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' sh -c 'openbox >/tmp/anyq-openbox.log 2>&1 & python tooling/test_desktop.py --cli target/debug/anyq --panel target/debug/anyq-panel --mode "$SCREENSHOT_MODE"'
       - name: Native macOS integration and screenshot scenarios
         if: runner.os == 'macOS'
-        run: python tooling/test_desktop.py --cli target/debug/anyq --panel target/debug/anyq-panel --mode "$SCREENSHOT_MODE"
+        run: python tooling/retry_integration.py --artifacts desktop-test-results -- python tooling/test_desktop.py --cli target/debug/anyq --panel target/debug/anyq-panel --mode "$SCREENSHOT_MODE"
       - name: Native Windows integration and screenshot scenarios
         if: runner.os == 'Windows'
-        run: python tooling/test_desktop.py --cli target/debug/anyq.exe --panel target/debug/anyq-panel.exe --mode $env:SCREENSHOT_MODE
+        run: python tooling/retry_integration.py --artifacts desktop-test-results -- python tooling/test_desktop.py --cli target/debug/anyq.exe --panel target/debug/anyq-panel.exe --mode $env:SCREENSHOT_MODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: desktop-ui-${{ matrix.os }}
-          path: desktop-test-results/
+          path: desktop-test-results*/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: inputs.mode == 'generate'

@@ -20,15 +20,25 @@ Workflow [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on PRs and
 
 `CI passed` uses `always()` and checks specific dependency results. Failure, cancelled, and skipped do not pass the gate. Matrices use `fail-fast: false` so an error on one OS does not hide others' results. Only this stable final status is linked to branch protection; renaming it requires updating protection at the same time.
 
-Each test or example step in the main `Integration tests` matrix uses
+Every integration step uses
 `python tooling/retry_integration.py -- COMMAND ...`: at most three total attempts
 (the initial run plus two retries), stopping immediately on success. Attempt
 numbers and every command's stdout/stderr remain in the job log. Three failures
 fail the step with the final exit code; cancellation and signal termination are
-never retried. Builds, prerequisites and other CI categories keep their existing
-execution policy, and the integration job retains its 15-minute timeout. The
-runner's process-boundary regression suite runs directly on Linux, macOS and
-Windows without retries.
+never retried. This includes the main integration matrix, desktop controllers,
+cross-target plugins, native shell/UI/screenshots, installed desktop and SwiftUI
+packages, native macOS bridge/UI, browser/website and installer scenarios. Builds,
+prerequisites, lint and ordinary unit tests retain direct execution and all job
+timeouts remain the total bound. The runner's own process-boundary contract suite
+runs directly on Linux, macOS and Windows without retries.
+
+Native steps pass `--artifacts DIRECTORY` before `--`. A failed attempt's output
+moves to `DIRECTORY-attempt-1` (and so on), and the next attempt starts with a fresh
+output directory. Uploads include those sibling directories and the successful
+attempt's ordinary output, preserving every failed PNG/diff/log. Linux retries
+restart the complete graphical/D-Bus session; the two independent GNOME sessions
+run together in each attempt. Wrappers are never nested. Screenshot verification
+still fails on missing/changed goldens and never generates or accepts replacements.
 
 The native suite runs with integration-test-hooks and sends real SIGINT on Unix or CTRL_C_EVENT in a separate console on Windows. It checks commits, intermediate writes, chains, autocreate, config replacement, actual lock waits, and full stdout/stderr pipes, without skip/ignore. Workflow/file suites reject unknown TOML sections and tables instead of values without rewriting the file. Ordinary cargo test without the feature does not replace the required native target run. See the outcome table in [INTERRUPTIONS.md](INTERRUPTIONS.md).
 

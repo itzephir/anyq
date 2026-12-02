@@ -13,6 +13,12 @@ __pycache__/
 
 /desktop-test-results/
 /website-test-results/
+/desktop-test-results-attempt-*/
+/desktop-shell-results-attempt-*/
+/desktop-package-results-attempt-*/
+/website-test-results-attempt-*/
+/native-macos-test-results-attempt-*/
+/native-macos-package-results-attempt-*/
 
 /apps/desktop/resources/plugins/*
 !/apps/desktop/resources/plugins/.gitkeep

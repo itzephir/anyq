@@ -18,6 +18,7 @@ from fixtures import (
 from fixtures import (
     queue_fingerprint as fingerprint,
 )
+from resize_scenarios import verify as verify_deferred_resize
 from screenshots import platform_name
 
 
@@ -75,6 +76,7 @@ def run(cli, panel, home, output, configuration):
 
     try:
         driver.start(viewport=configuration["visual_defaults"]["viewport"])
+        verify_deferred_resize(driver, Path(output) / platform / "resize-gated.json")
         state = driver.state()
         original_frame = state
         assert state["source"] == "environment"

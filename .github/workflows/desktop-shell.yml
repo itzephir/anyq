@@ -55,13 +55,14 @@ jobs:
         env:
           GDK_BACKEND: x11
           WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-        run: dbus-run-session -- bash tooling/desktop/native/x11_session.sh
+        run: python tooling/retry_integration.py --artifacts desktop-shell-results -- dbus-run-session -- bash tooling/desktop/native/x11_session.sh
       - name: Linux without a usable status host
         if: matrix.profile == 'linux-no-host'
         env:
           GDK_BACKEND: x11
           WEBKIT_DISABLE_COMPOSITING_MODE: "1"
         run: >-
+          python tooling/retry_integration.py --artifacts desktop-shell-results --
           dbus-run-session -- xvfb-run -a -s '-screen 0 3840x1440x24 -dpi 96 +extension RANDR'
           sh -ec 'openbox >/tmp/anyq-shell-openbox.log 2>&1 &
           python tooling/test_desktop_shell.py --cli target/debug/anyq --panel target/debug/anyq-panel --profile "$DESKTOP_PROFILE"'
@@ -70,20 +71,16 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-        run: |
-          set -euo pipefail
-          for session in first second; do
-            dbus-run-session -- xvfb-run -a -s '-screen 0 3840x2160x24 -dpi 96 +extension GLX' bash tooling/desktop/native/gnome_session.sh "desktop-shell-results/$session"
-          done
+        run: python tooling/retry_integration.py --artifacts desktop-shell-results -- bash tooling/desktop/native/gnome_sessions.sh
       - name: Real macOS menu bar and display scenarios
         if: runner.os == 'macOS'
-        run: python tooling/test_desktop_shell.py --cli target/debug/anyq --panel target/debug/anyq-panel --profile macos
+        run: python tooling/retry_integration.py --artifacts desktop-shell-results -- python tooling/test_desktop_shell.py --cli target/debug/anyq --panel target/debug/anyq-panel --profile macos
       - name: Real Windows tray and display scenarios
         if: runner.os == 'Windows'
-        run: python tooling/test_desktop_shell.py --cli target/debug/anyq.exe --panel target/debug/anyq-panel.exe --profile windows
+        run: python tooling/retry_integration.py --artifacts desktop-shell-results -- python tooling/test_desktop_shell.py --cli target/debug/anyq.exe --panel target/debug/anyq-panel.exe --profile windows
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: desktop-shell-${{ matrix.profile }}
-          path: desktop-shell-results/
+          path: desktop-shell-results*/
           if-no-files-found: error

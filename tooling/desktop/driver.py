@@ -1,6 +1,7 @@
 """Drive real native webviews through the private test-only transport."""
 
 import json
+import math
 import subprocess
 import sys
 import time
@@ -92,26 +93,44 @@ class Driver:
                 )
             time.sleep(0.05)
 
-    def resize(self, width, height, window="main", decorations=None):
+    def resize(self, width, height, window="main", decorations=None, resize_gate=None):
         requested_width, requested_height = width, height
-        for _ in range(3):
-            self.call(
+        deadline = time.monotonic() + 20
+        result = None
+        frame = None
+        while time.monotonic() < deadline:
+            response = self.call(
                 window=window,
                 native="resize",
                 width=requested_width,
                 height=requested_height,
                 **({"decorations": decorations} if decorations is not None else {}),
+                **({"resize_gate": resize_gate} if resize_gate else {}),
             )
-            result = self.wait(
-                "return innerWidth > 0 && innerHeight > 0 ? [innerWidth,innerHeight] : false;",
-                window,
-            )["payload"]["value"]
-            if result == [width, height]:
-                return
+            previous = None
+            while time.monotonic() < deadline:
+                frame = response["rect"]
+                expected = [
+                    math.floor(requested_width * frame["scale"] + 0.5),
+                    math.floor(requested_height * frame["scale"] + 0.5),
+                ]
+                result = response["payload"]["viewport"]
+                applied = [frame["width"], frame["height"]] == expected
+                if applied and result == [width, height]:
+                    return
+                if applied and result == previous and all(result):
+                    break
+                previous = result if applied else None
+                response = self.call(window=window)
+            else:
+                break
+
             requested_width += width - result[0]
             requested_height += height - result[1]
         raise AssertionError(
-            f"Native viewport did not reach {[width, height]}: {result}"
+            f"Native viewport did not reach {[width, height]}: "
+            f"viewport={result}, native={frame}, requested="
+            f"{[requested_width, requested_height]}"
         )
 
     def state(self):
