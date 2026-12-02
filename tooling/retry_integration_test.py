@@ -63,7 +63,7 @@ class RetryIntegrationTests(unittest.TestCase):
             for attempt in attempts:
                 self.assertEqual(attempt["arguments"], list(arguments))
                 self.assertEqual(attempt["environment"], "inherited value")
-                self.assertEqual(Path(attempt["cwd"]), Path(directory).resolve())
+                self.assertTrue(Path(attempt["cwd"]).samefile(directory))
 
             return result, attempts
 
