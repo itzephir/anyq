@@ -100,6 +100,35 @@ def run(options):
                     ]
                     assert fixtures.call(["daemon", "status"], database) == owner_status
                     assert queue_fingerprint(database) == before
+                    # The timing fixture starts from a rendered popover, not a cold
+                    # SwiftUI presentation that may still be opening after both presses.
+                    native.click_tray(application.pid)
+                    native.wait(
+                        "ax-rect", pid=application.pid, identifier="compact-open-window"
+                    )
+                    native.wait(
+                        "windows",
+                        pid=application.pid,
+                        predicate=lambda windows: any(
+                            280 < window["width"] < 450 and window["height"] > 100
+                            for window in windows
+                        ),
+                    )
+                    native.key("escape")
+                    native.wait(
+                        "ax-rect",
+                        pid=application.pid,
+                        identifier="compact-open-window",
+                        predicate=lambda rect: rect is None,
+                    )
+                    native.wait(
+                        "windows",
+                        pid=application.pid,
+                        predicate=lambda windows: not any(
+                            280 < window["width"] < 450 and window["height"] > 100
+                            for window in windows
+                        ),
+                    )
                     native.click_tray(
                         application.pid, double_click=True, click_interval=0.26
                     )
