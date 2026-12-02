@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 def verify(driver, output):
     original = driver.call()["payload"]["viewport"]
-    target = [original[0] + 40, original[1] + 40]
+    target = [original[0] - 40, original[1] - 40]
     gate = driver.directory / "resize-release"
     gate.unlink(missing_ok=True)
 
