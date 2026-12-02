@@ -19,5 +19,12 @@ anyq-integration-test-hooks = { path = "../../../../tooling/integration-test-hoo
 rusqlite = { version = "0.39", features = ["bundled"] }
 tempfile = "3"
 
+[dev-dependencies]
+rusqlite = { version = "0.39", features = ["trace"] }
+
 [lints]
 workspace = true
+
+[[bench]]
+name = "admission"
+harness = false

@@ -95,6 +95,25 @@ impl TaskRecords for Memory {
             .filter(|task| matches_filter(task, filter))
             .count() as u64)
     }
+
+    fn counts_by_topic(
+        &mut self,
+        filter: &TaskFilter,
+    ) -> Result<std::collections::BTreeMap<String, u64>> {
+        let mut counts = std::collections::BTreeMap::new();
+
+        for task in self
+            .tasks
+            .iter()
+            .filter(|task| matches_filter(task, filter))
+        {
+            for topic in task.topics() {
+                *counts.entry(topic.clone()).or_default() += 1;
+            }
+        }
+
+        Ok(counts)
+    }
 }
 
 fn matches_filter(task: &Task, filter: &TaskFilter) -> bool {

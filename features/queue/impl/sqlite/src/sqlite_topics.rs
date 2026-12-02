@@ -36,7 +36,11 @@ impl TopicRecords for SqliteTopics<'_> {
         .collect::<rusqlite::Result<Vec<_>>>()
         .map_err(storage)?
         .into_iter()
-        .map(restore_topic)
+        .map(|row| {
+            checkpoint("sqlite.read-topic", self.cancelled)?;
+
+            restore_topic(row)
+        })
         .collect()
     }
 

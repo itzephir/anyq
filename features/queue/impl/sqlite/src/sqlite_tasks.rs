@@ -1,15 +1,14 @@
 use crate::checkpoint::checkpoint;
-use crate::restore_metadata::restore_metadata;
 use crate::storage_error::storage;
+use crate::stored_task::StoredTask;
 use anyq_queue_api::{Error, Result, Task, TaskState};
 use anyq_queue_dispatch::ports::{TaskFilter, TaskRecords};
 use anyq_queue_metadata::to_json;
 use rusqlite::{Connection, OptionalExtension, params};
-use std::sync::atomic::AtomicBool;
+use std::{collections::BTreeMap, sync::atomic::AtomicBool};
 
-const MATCHING_TASKS: &str = "FROM tasks t
-    WHERE (?1 IS NULL OR EXISTS (SELECT 1 FROM task_topics m
-        WHERE m.task_id=t.id AND m.topic_name=?1))
+const MATCHING_TASKS: &str = "WHERE (?1 IS NULL OR EXISTS (SELECT 1 FROM task_topics selected
+        WHERE selected.task_id=t.id AND selected.topic_name=?1))
     AND t.state=?2 AND (?3 IS NULL OR t.id<?3)";
 
 pub(crate) struct SqliteTasks<'a> {
@@ -17,39 +16,80 @@ pub(crate) struct SqliteTasks<'a> {
     pub cancelled: &'a AtomicBool,
 }
 
-fn state(value: &str) -> Result<TaskState> {
-    match value {
-        "registered" => Ok(TaskState::Registered),
-        "queued" => Ok(TaskState::Queued),
-        "running" => Ok(TaskState::Running),
-        "completed" => Ok(TaskState::Completed),
-        _ => Err(Error::Storage(format!("unknown task state '{value}'"))),
-    }
-}
-
 impl TaskRecords for SqliteTasks<'_> {
     fn tasks(&mut self, filter: &TaskFilter) -> Result<Vec<Task>> {
-        let query = format!("SELECT t.name {MATCHING_TASKS} ORDER BY t.id");
-        let names = self
-            .connection
-            .prepare(&query)
-            .map_err(storage)?
+        let query = format!(
+            "SELECT t.id,t.name,t.state,t.autostart_default,t.stopped,t.metadata
+             FROM tasks t {MATCHING_TASKS} ORDER BY t.id"
+        );
+        let mut statement = self.connection.prepare(&query).map_err(storage)?;
+        let rows = statement
             .query_map(
                 params![filter.topic, filter.state.as_str(), filter.before_sequence],
-                |row| row.get::<_, String>(0),
+                StoredTask::read,
             )
-            .map_err(storage)?
-            .collect::<rusqlite::Result<Vec<_>>>()
             .map_err(storage)?;
+        let mut tasks = Vec::new();
 
-        names
+        for row in rows {
+            checkpoint("sqlite.read-task", self.cancelled)?;
+            tasks.push(row.map_err(storage)?);
+        }
+        if tasks.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let query = format!(
+            "SELECT t.id,m.topic_name FROM tasks t JOIN task_topics m ON m.task_id=t.id
+             {MATCHING_TASKS} ORDER BY t.id,m.topic_name"
+        );
+        let mut statement = self.connection.prepare(&query).map_err(storage)?;
+        let rows = statement
+            .query_map(
+                params![filter.topic, filter.state.as_str(), filter.before_sequence],
+                |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?)),
+            )
+            .map_err(storage)?;
+        let mut memberships: BTreeMap<i64, Vec<String>> = BTreeMap::new();
+
+        for row in rows {
+            checkpoint("sqlite.read-membership", self.cancelled)?;
+            let (sequence, topic) = row.map_err(storage)?;
+            memberships.entry(sequence).or_default().push(topic);
+        }
+
+        tasks
             .into_iter()
-            .map(|name| {
-                self.task(&name)?.ok_or_else(|| {
-                    Error::Storage(format!("task '{name}' disappeared inside a transaction"))
-                })
+            .map(|task| {
+                checkpoint("sqlite.restore-task", self.cancelled)?;
+                let topics = memberships.remove(&task.sequence).unwrap_or_default();
+
+                task.restore(topics)
             })
             .collect()
+    }
+
+    fn counts_by_topic(&mut self, filter: &TaskFilter) -> Result<BTreeMap<String, u64>> {
+        let query = format!(
+            "SELECT m.topic_name,count(*) FROM tasks t JOIN task_topics m ON m.task_id=t.id
+             {MATCHING_TASKS} GROUP BY m.topic_name"
+        );
+        let mut statement = self.connection.prepare(&query).map_err(storage)?;
+        let rows = statement
+            .query_map(
+                params![filter.topic, filter.state.as_str(), filter.before_sequence],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+            )
+            .map_err(storage)?;
+        let mut counts = BTreeMap::new();
+
+        for row in rows {
+            checkpoint("sqlite.count-tasks-by-topic", self.cancelled)?;
+            let (topic, count) = row.map_err(storage)?;
+            counts.insert(topic, count as u64);
+        }
+
+        Ok(counts)
     }
 
     fn task_names(&mut self) -> Result<Vec<String>> {
@@ -63,26 +103,17 @@ impl TaskRecords for SqliteTasks<'_> {
     }
 
     fn task(&mut self, name: &str) -> Result<Option<Task>> {
-        let row: Option<(i64, String, String, bool, bool, String)> = self
+        let row = self
             .connection
             .query_row(
                 "SELECT id,name,state,autostart_default,stopped,metadata FROM tasks WHERE name=?1",
                 [name],
-                |row| {
-                    Ok((
-                        row.get(0)?,
-                        row.get(1)?,
-                        row.get(2)?,
-                        row.get(3)?,
-                        row.get(4)?,
-                        row.get(5)?,
-                    ))
-                },
+                StoredTask::read,
             )
             .optional()
             .map_err(storage)?;
 
-        let Some((sequence, name, raw_state, autostart_default, stopped, metadata)) = row else {
+        let Some(task) = row else {
             return Ok(None);
         };
 
@@ -91,16 +122,12 @@ impl TaskRecords for SqliteTasks<'_> {
             .prepare("SELECT topic_name FROM task_topics WHERE task_id=?1 ORDER BY topic_name")
             .map_err(storage)?;
         let topics = statement
-            .query_map([sequence], |row| row.get::<_, String>(0))
+            .query_map([task.sequence], |row| row.get::<_, String>(0))
             .map_err(storage)?
             .collect::<rusqlite::Result<_>>()
             .map_err(storage)?;
 
-        let metadata = restore_metadata(&metadata)?;
-
-        Task::restore_with_metadata(sequence, name, state(&raw_state)?, topics, metadata)
-            .map(|task| Some(task.with_start_policy(autostart_default, stopped)))
-            .map_err(|error| Error::Storage(error.to_string()))
+        task.restore(topics).map(Some)
     }
 
     fn insert_task(&mut self, name: &str) -> Result<Task> {
@@ -166,7 +193,7 @@ impl TaskRecords for SqliteTasks<'_> {
     fn count_tasks(&mut self, filter: &TaskFilter) -> Result<u64> {
         self.connection
             .query_row(
-                &format!("SELECT count(*) {MATCHING_TASKS}"),
+                &format!("SELECT count(*) FROM tasks t {MATCHING_TASKS}"),
                 params![filter.topic, filter.state.as_str(), filter.before_sequence],
                 |row| row.get::<_, i64>(0),
             )
