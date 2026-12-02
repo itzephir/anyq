@@ -7,6 +7,25 @@ const { test } = require("node:test");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "website/index.html"), "utf8");
 const source = fs.readFileSync(path.join(root, "website/site.js"), "utf8");
+const themeSource = fs.readFileSync(
+  path.join(root, "website/theme.js"),
+  "utf8",
+);
+
+test("header and favicon load the shared product mark without duplicate labels", () => {
+  const home = html.match(/<a\s+class="brand"[\s\S]*?<\/a\s*>/)[0];
+  const image = home.match(/<img[^>]+>/)[0];
+  const favicon = html.match(/<link[^>]*rel="icon"[^>]+>/)[0];
+
+  assert.match(image, /src="assets\/anyq-dark.svg"/);
+  assert.match(image, /alt=""/);
+  assert.match(home, /aria-label="anyq — home"/);
+  assert.match(favicon, /href="favicon.svg"/);
+  for (const theme of ["light", "dark"])
+    assert.ok(
+      fs.existsSync(path.join(root, `website/assets/anyq-${theme}.svg`)),
+    );
+});
 
 // Run the shipped script against its real HTML bindings with browser IO isolated.
 function openPage({
@@ -15,6 +34,8 @@ function openPage({
   languages = [],
   blocked = false,
   copyFails = false,
+  savedTheme,
+  systemTheme = "dark",
 } = {}) {
   const nodes = [...html.matchAll(/<([a-z][\w-]*)(\s[^<>]*?)?>/gi)].map(
     (match) => {
@@ -58,7 +79,10 @@ function openPage({
   const timers = [];
   const writes = [];
   const storage = new Map(saved ? [["anyq-language", saved]] : []);
+  if (savedTheme) storage.set("anyq-theme", savedTheme);
   const location = new URL(url);
+  const listeners = new Map();
+  let systemChange;
   const document = {
     documentElement: { dataset: { theme: "dark" }, lang: "en" },
     querySelector: (selector) => byId(selector.slice(1)),
@@ -67,9 +91,13 @@ function openPage({
         Object.hasOwn(node.attributes, selector.slice(1, -1)),
       ),
     getElementById: byId,
-    dispatchEvent: (event) => events.push(event),
+    dispatchEvent(event) {
+      events.push(event);
+      listeners.get(event.type)?.(event);
+    },
+    addEventListener: (type, listener) => listeners.set(type, listener),
   };
-  vm.runInNewContext(source, {
+  const context = {
     document,
     location,
     URL,
@@ -101,14 +129,73 @@ function openPage({
     },
     setTimeout: (callback) => timers.push(callback),
     CustomEvent: class {
-      constructor(type, options) {
+      constructor(type, options = {}) {
         this.type = type;
         this.detail = options.detail;
       }
     },
-  });
-  return { document, byId, nodes, events, timers, storage, location, writes };
+    matchMedia: () => ({
+      matches: systemTheme === "light",
+      addEventListener: (_type, listener) => (systemChange = listener),
+    }),
+  };
+  vm.runInNewContext(themeSource, context);
+  vm.runInNewContext(source, context);
+  return {
+    document,
+    byId,
+    nodes,
+    events,
+    timers,
+    storage,
+    location,
+    writes,
+    changeSystemTheme: (theme) => systemChange({ matches: theme === "light" }),
+  };
 }
+
+test("header and favicon follow URL, saved theme and explicit switching", () => {
+  for (const theme of ["light", "dark"]) {
+    const opposite = theme === "dark" ? "light" : "dark";
+    const page = openPage({
+      url: `https://anyq.example/?theme=${theme}`,
+      savedTheme: opposite,
+      systemTheme: opposite,
+    });
+    const assertMark = (expected) => {
+      assert.equal(page.document.documentElement.dataset.theme, expected);
+      assert.equal(
+        page.byId("brand-logo").attributes.src,
+        `assets/anyq-${expected}.svg`,
+      );
+      assert.equal(
+        page.byId("favicon").attributes.href,
+        `assets/anyq-${expected}.svg`,
+      );
+    };
+
+    assertMark(theme);
+    page.changeSystemTheme(opposite);
+    assertMark(theme);
+    page.byId("theme").listeners.click();
+    assertMark(opposite);
+    assert.equal(page.storage.get("anyq-theme"), opposite);
+  }
+});
+
+test("system theme updates both marks until a user selects an override", () => {
+  const page = openPage({ systemTheme: "light" });
+  assert.equal(page.byId("brand-logo").attributes.src, "assets/anyq-light.svg");
+
+  page.changeSystemTheme("dark");
+
+  assert.equal(page.byId("brand-logo").attributes.src, "assets/anyq-dark.svg");
+  assert.equal(page.byId("favicon").attributes.href, "assets/anyq-dark.svg");
+  page.byId("theme").listeners.click();
+  page.changeSystemTheme("dark");
+  assert.equal(page.byId("brand-logo").attributes.src, "assets/anyq-light.svg");
+  assert.equal(page.byId("favicon").attributes.href, "assets/anyq-light.svg");
+});
 
 for (const [name, options, expected] of [
   [

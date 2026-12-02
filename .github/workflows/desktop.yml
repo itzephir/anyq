@@ -12,9 +12,9 @@ jobs:
         include:
           - os: ubuntu-24.04
             bundle: deb
-          - os: macos-15
+          - os: macos-26
             bundle: app
-          - os: macos-15-intel
+          - os: macos-26-intel
             bundle: app
           - os: windows-latest
             bundle: nsis
@@ -40,11 +40,36 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev librsvg2-dev patchelf xvfb dbus-x11 openbox xdotool python3-gi gir1.2-atspi-2.0
       - name: Controller integration tests
         run: cargo test --locked -p anyq-desktop --features native --bin anyq-panel
+      - name: Select Xcode with Icon Composer support
+        if: runner.os == 'macOS'
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          for application in sorted(Path('/Applications').glob('Xcode*.app'), reverse=True):
+              developer = application / 'Contents/Developer'
+              result = subprocess.run(
+                  ['xcrun', 'actool', '--version', '--output-format=human-readable-text'],
+                  env=os.environ | {'DEVELOPER_DIR': str(developer)},
+                  capture_output=True, text=True,
+              )
+              version = re.search(r'short-bundle-version: (\d+)', result.stdout)
+              if result.returncode == 0 and version and int(version[1]) >= 26:
+                  with open(os.environ['GITHUB_ENV'], 'a') as output:
+                      output.write(f'DEVELOPER_DIR={developer}\n')
+                  print(f'Using {application.name} with Icon Composer support')
+                  break
+          else:
+              raise SystemExit('Packaging adaptive icons requires Xcode 26 or later')
+          PY
       - name: Package optional desktop client
         working-directory: apps/desktop
         run: npx tauri build --features native --bundles ${{ matrix.bundle }} -- --locked
       - name: Cross-target and universal plugin integration tests
-        if: matrix.os == 'macos-15'
+        if: matrix.os == 'macos-26'
         run: |
           rustup target add x86_64-apple-darwin
           python tooling/test_desktop_plugin_targets.py

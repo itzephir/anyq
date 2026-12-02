@@ -1,0 +1,70 @@
+name: Native website UI baseline
+on:
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: verify
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify reviewed goldens or generate review artifacts
+        type: choice
+        default: verify
+        options: [verify, generate]
+permissions:
+  contents: read
+jobs:
+  native:
+    name: Website browser & screenshots (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+          - os: macos-15
+            platform: macos
+          - os: windows-latest
+            platform: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      SCREENSHOT_MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci --ignore-scripts
+      - run: python -m pip install -r tooling/requirements-desktop.txt
+      - run: npx playwright install chromium
+      - run: python tooling/build_website.py
+      - name: Linux display prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb openbox
+      - name: Native Linux browser scenarios
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' sh -c 'openbox >/tmp/anyq-website-openbox.log 2>&1 & node tooling/website_native.cjs "$SCREENSHOT_MODE"'
+      - name: Native macOS browser scenarios
+        if: runner.os == 'macOS'
+        run: node tooling/website_native.cjs "$SCREENSHOT_MODE"
+      - name: Native Windows browser scenarios
+        if: runner.os == 'Windows'
+        run: node tooling/website_native.cjs $env:SCREENSHOT_MODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: website-ui-${{ matrix.platform }}
+          path: website-test-results/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'generate'
+        with:
+          name: website-goldens-${{ matrix.platform }}
+          path: tests/website/goldens/${{ matrix.platform }}/
+          if-no-files-found: error

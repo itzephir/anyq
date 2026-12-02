@@ -133,6 +133,13 @@ def run(cli, panel, output, goldens, configuration, mode):
                             f"return document.documentElement.lang === {json.dumps(case['language'])};",
                             "compact",
                         )
+                    if not case["settings"]:
+                        driver.wait(
+                            "const logo=document.querySelector('img.brand-mark');"
+                            f"return Boolean(logo && logo.getAttribute('src')==='assets/anyq-{case['theme']}.svg'"
+                            " && logo.alt==='' && logo.complete && logo.naturalWidth>0);",
+                            "compact" if case["surface"] == "compact" else "main",
+                        )
                     images.append(screenshots.capture(driver, case, repetition))
                 finally:
                     faults.close()

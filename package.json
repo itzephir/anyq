@@ -2,12 +2,15 @@
   "name": "anyq-spec-tooling",
   "private": true,
   "scripts": {
+    "brand:generate": "python3 tooling/brand_assets.py",
+    "brand:check": "python3 tooling/brand_assets.py --check",
     "spec": "openspec",
     "spec:check": "openspec validate --all --strict --no-interactive"
   },
   "devDependencies": {
     "@fission-ai/openspec": "1.16.0",
-    "@tauri-apps/cli": "2.12.4",
+    "@tauri-apps/cli": "2.12.6",
+    "playwright": "1.65.1",
     "prettier": "3.9.10"
   }
 }

@@ -2,6 +2,15 @@
   "version": 1,
   "clock_ms": 1735732800000,
   "timezone": "UTC",
+  "scrollbar_layout": {
+    "topic": "cpu",
+    "task": 1,
+    "narrow_task_filter": "build-ui",
+    "viewports": [
+      [1000, 620],
+      [480, 620]
+    ]
+  },
   "package_observation": {
     "fixture": "installed",
     "required": [

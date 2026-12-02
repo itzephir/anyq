@@ -1,5 +1,4 @@
 export default {
-  logo: '<path d="M16 5H3" />\n  <path d="M16 12H3" />\n  <path d="M9 19H3" />\n  <path d="m16 16-3 3 3 3" />\n  <path d="M21 5v12a2 2 0 0 1-2 2h-6" />\n',
   refresh:
     '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />\n  <path d="M21 3v5h-5" />\n',
   settings:

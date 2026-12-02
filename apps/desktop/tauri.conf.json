@@ -53,7 +53,12 @@
     "macOS": {
       "signingIdentity": "-"
     },
-    "icon": ["icons/icon.png", "icons/icon.ico", "icons/icon.icns"],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns",
+      "icons/anyq.icon"
+    ],
     "resources": {
       "resources/plugins/": "plugins/"
     }

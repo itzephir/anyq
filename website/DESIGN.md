@@ -5,6 +5,12 @@ neutral surfaces, thin borders, a muted blue accent, and both themes.
 Semantic colors match the portfolio Workspace. Fonts are self-hosted;
 licenses live in assets/licenses.
 
+The header and favicon use the same generated anyq geometry and resolved
+light/dark palette as the desktop panel and native application icon. Explicit
+theme choices update both header and favicon; system theme changes apply while
+there is no override. The maintained source and regeneration commands
+live in [branding/](../branding/README.md).
+
 The product has its own composition: compact navigation, an explanation of admission
 beside a visual queue, a real CLI workflow, and installers.
 The queue illustration uses semantic HTML/CSS and a text explanation.

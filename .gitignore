@@ -12,6 +12,7 @@
 __pycache__/
 
 /desktop-test-results/
+/website-test-results/
 
 /apps/desktop/resources/plugins/*
 !/apps/desktop/resources/plugins/.gitkeep

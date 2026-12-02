@@ -50,10 +50,14 @@ impl Shell {
         let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
         let quit = MenuItem::with_id(app, "quit", "Quit anyq", true, None::<&str>)?;
         let menu = Menu::with_items(app, &[&status, &open, &refresh, &settings, &quit])?;
+
+        #[cfg(target_os = "macos")]
+        let icon = include_bytes!("../icons/tray/24x24-template.png").as_slice();
+        #[cfg(not(target_os = "macos"))]
+        let icon = include_bytes!("../icons/tray/24x24.png").as_slice();
+
         TrayIconBuilder::with_id("queue")
-            .icon(tauri::image::Image::from_bytes(include_bytes!(
-                "../icons/tray/24x24.png"
-            ))?)
+            .icon(tauri::image::Image::from_bytes(icon)?)
             .icon_as_template(cfg!(target_os = "macos"))
             .tooltip("anyq")
             .menu(&menu)
