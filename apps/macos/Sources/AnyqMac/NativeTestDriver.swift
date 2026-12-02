@@ -120,6 +120,7 @@ final class NativeTestDriver {
         result["status_action_count"] = application.statusActionCount
         result["status_event_type"] = application.statusEventType
         result["status_click_count"] = application.statusClickCount
+        result["status_native_click_count"] = application.statusNativeClickCount
         result["status_main_requested_in_handler"] = application.statusMainRequestedInHandler
         result["main_presentation_count"] = application.mainPresentationCount
         result["reopen_count"] = application.reopenCount

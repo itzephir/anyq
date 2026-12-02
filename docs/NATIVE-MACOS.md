@@ -2,8 +2,12 @@
 
 The macOS application uses SwiftUI views hosted in AppKit windows and an
 NSPopover anchored to NSStatusItem. Left-click toggles the summary; a native
-double click opens the main window directly on the second click without a
-gesture-delay timer. Right-click
+double click opens the main window directly on the second press without a
+gesture-delay timer. The button and automatic popover close delegate share
+mouse-down handling, using timestamps within the system double-click interval
+and a four-point movement tolerance. This survives activation resetting the
+native click count and the transient popover consuming the second press.
+Right-click
 or Control-click presents a native context menu. The menu is presented explicitly
 and is never assigned permanently to the status item, including on macOS 27.
 Escape and clicking outside dismiss the transient popover. Closing the main
@@ -94,6 +98,10 @@ left/right clicks, Escape, click-away, Command-Q window dismissal, explicit comp
 Quit and stable layout. Native process inspection verifies that accessory
 activation policy follows Command-Q, the popover can still open
 afterward, and explicit main opening restores regular Dock activation policy.
+Status-item double-click fixtures post two timed physical press/release pairs
+with each native click count set to one, covering an initially open and closed
+popover in all four main-window states. The app must recognize the gesture
+instead of relying on preclassified double-click metadata.
 Production ARM64/Intel
 packages are installed/removed/reinstalled twice while their retained owner and
 all task/topic rows survive. The shared helper also runs real-process boundary

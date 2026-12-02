@@ -387,7 +387,9 @@ static id perform(NSDictionary *command) {
                 CGEventType type = right ? (down ? kCGEventRightMouseDown : kCGEventRightMouseUp) : (down ? kCGEventLeftMouseDown : kCGEventLeftMouseUp);
                 CGEventRef event = CGEventCreateMouseEvent(NULL, type, point, right ? kCGMouseButtonRight : kCGMouseButtonLeft);
                 CGEventSetFlags(event, 0);
-                CGEventSetIntegerValueField(event, kCGMouseEventClickState, click);
+                // Popover activation can reset AppKit's click count between presses.
+                // Exercise physical timing instead of preclassifying the second click.
+                CGEventSetIntegerValueField(event, kCGMouseEventClickState, 1);
                 CGEventPost(kCGHIDEventTap, event);
                 CFRelease(event);
             }

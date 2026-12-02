@@ -29,5 +29,5 @@
 
 ## 6. Immediate status-item gestures and menu-bar-only dismissal
 
-- [x] 6.1 Handle native status-item double clicks immediately and keep single-click toggles independent of main-window reopening; make Command-Q remove Dock presence while retaining the menu-bar app, with explicit main opening restoring Dock presence. Cover native input and production lifecycle boundaries.
-- [x] 6.2 Verify the existing native screenshot baseline and required checks, update the PR and install the corrected bundle with the same daemon and queue.
+- [ ] 6.1 Handle native status-item double clicks immediately even when popover activation resets AppKit's click count or consumes the second press; keep separate single clicks independent of main-window reopening. Preserve menu-bar-only Command-Q and explicit main opening restoring Dock presence. Cover native input without preclassified double-click metadata and production lifecycle boundaries.
+- [ ] 6.2 Verify the existing native screenshot baseline and required checks, update the PR and install the corrected bundle with the same daemon and queue.

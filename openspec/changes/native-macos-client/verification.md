@@ -1,5 +1,21 @@
 # Verification
 
+## Physical status-item presses across popover activation
+
+The previous input fixture explicitly labeled the second press as click count
+two. That missed activation resetting AppKit's count and the transient popover
+consuming the next mouse-down. Native input now posts two timed press/release
+pairs with both counts set to one. Acceptance requires a synchronous main-window
+request with raw count one, with the compact panel initially open and closed in
+all four main-window states. Production packages exercise the same input without
+test hooks and with normal popover animation.
+
+Both native delivery paths now share timestamp/position recognition on mouse-down;
+explicit popover closing bypasses automatic-close delegation. Separate presses,
+Escape, right-menu tracking and background ordering retain negative coverage.
+Current native verification and installation evidence will be recorded here once
+those checks finish; tasks 6.1 and 6.2 have been reopened until then.
+
 ## Immediate status gestures and menu-bar-only dismissal
 
 All three native jobs passed in

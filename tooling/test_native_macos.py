@@ -214,7 +214,11 @@ def status_item_gestures(application, native):
                 before["main_window_number"]
             ), order
 
-    for mode in ("closed", "menu-bar-only", "minimized", "background"):
+    for mode, initially_open in (
+        (mode, shown)
+        for mode in ("closed", "menu-bar-only", "minimized", "background")
+        for shown in (False, True)
+    ):
         application.call("show_main")
         cover = None
         if mode == "closed":
@@ -262,6 +266,11 @@ def status_item_gestures(application, native):
             )
             assert_preserved(before, cover)
 
+            if initially_open:
+                native.click_tray(application.process.pid)
+                application.wait(lambda value: value["popover"] and value["active"])
+                assert_preserved(before, cover)
+
             native.click_tray(application.process.pid, double_click=True)
             opened = application.wait(
                 lambda value: value["main_visible"]
@@ -271,6 +280,7 @@ def status_item_gestures(application, native):
                 action="presentation",
             )
             assert opened["status_main_requested_in_handler"], opened
+            assert opened["status_native_click_count"] == 1, opened
             assert native.call("application-state", pid=application.process.pid)[
                 "regular"
             ]
@@ -284,10 +294,12 @@ def status_item_gestures(application, native):
             evidence.append(
                 {
                     "mode": mode,
+                    "compact_initially_open": initially_open,
                     "single_clicks_preserved_main": True,
                     "escape_preserved_main": True,
                     "context_menu_preserved_main": True,
                     "double_click_requested_in_handler": True,
+                    "native_click_count_reset": True,
                     "dock_restored": True,
                 }
             )
@@ -643,6 +655,7 @@ def run(options):
                             action="presentation",
                         )
                         assert opened["status_main_requested_in_handler"], opened
+                        assert opened["status_native_click_count"] == 1, opened
                         assert native.call(
                             "application-state", pid=application.process.pid
                         )["regular"]
