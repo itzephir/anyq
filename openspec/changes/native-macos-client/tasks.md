@@ -29,5 +29,5 @@
 
 ## 6. Immediate status-item gestures and menu-bar-only dismissal
 
-- [ ] 6.1 Recognize only fast status-item pairs within 200 ms (or a shorter system double-click interval) and handle them immediately even when popover activation resets AppKit's click count or consumes the second press; keep separate single clicks independent of main-window reopening. Preserve menu-bar-only Command-Q and explicit main opening restoring Dock presence. Cover native input without preclassified double-click metadata and production lifecycle boundaries.
-- [ ] 6.2 Verify the existing native screenshot baseline and required checks, update the PR and install the corrected bundle with the same daemon and queue.
+- [x] 6.1 Recognize only fast status-item pairs within 200 ms (or a shorter system double-click interval) and handle them immediately even when popover activation resets AppKit's click count or consumes the second press; keep separate single clicks independent of main-window reopening. Preserve menu-bar-only Command-Q and explicit main opening restoring Dock presence. Cover native input without preclassified double-click metadata and production lifecycle boundaries.
+- [x] 6.2 Verify the existing native screenshot baseline and required checks, update the PR and install the corrected bundle with the same daemon and queue.

@@ -16,8 +16,27 @@ Escape, right-menu tracking and background ordering retain negative coverage.
 Recognition is capped at 200 ms, respecting a shorter system preference. Native
 negative coverage posts a 260 ms open/close pair and rejects main-window or Dock
 restoration; production packages cover it without test hooks or disabled animation.
-Current native verification and installation evidence will be recorded here once
-those checks finish; tasks 6.1 and 6.2 have been reopened until then.
+
+All three native jobs passed in
+[run 46845101453](https://github.com/itzephir/anyq/actions/runs/46845101453)
+on `f0a5826`. Eight combinations of main-window state and initial compact
+visibility passed the raw-count-one fast pair, deliberate 260 ms open/close pair,
+subsequent single click, Escape and right-menu assertions. All 23 tracked PNGs
+passed independent clean renders under the unchanged comparison; no golden files
+were replaced. Both production architectures passed normal-animation lifecycle,
+background ordering and owner/queue preservation through two installation cycles.
+
+The signed production bundle from `978d003` is installed at /Applications/anyq.app;
+`f0a5826` only strengthens production fixture timing. Signature, both icon palettes,
+installed hashes, daemon identity and every task/topic row were verified around
+replacement. The rollback copy is
+~/.anyq/backups/anyq-before-native-20261202T094916.app.
+
+Required local Rust, interruption, architecture, Python, OpenSpec and Swift checks
+passed. The same ordinary CI run passed the required **CI passed** gate on
+`f0a5826` without retries, covering every required cross-platform category.
+This final task/evidence edit changes documentation only; branch protection still
+requires its automatic CI rerun before a later merge.
 
 ## Immediate status gestures and menu-bar-only dismissal
 
