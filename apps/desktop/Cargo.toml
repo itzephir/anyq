@@ -17,6 +17,7 @@ native = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:zbus",
 custom-protocol = ["native", "tauri/custom-protocol"]
 
 [dependencies]
+anyq-desktop-runtime = { path = "../../features/desktop/impl/runtime" }
 anyq-plugin-impl = { path = "../../features/plugins/impl/composition" }
 anyq-autolaunch-api = { path = "../../features/autolaunch/api" }
 anyq-autolaunch-impl = { path = "../../features/autolaunch/impl/composition" }

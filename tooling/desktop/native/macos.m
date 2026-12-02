@@ -26,6 +26,7 @@
 @end
 
 static NSMutableArray *displays;
+static NSWindow *fixtureWindow;
 
 static NSArray *windows(pid_t pid) {
     NSArray *all = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
@@ -50,7 +51,42 @@ static BOOL matchesMonitor(CGRect frame, NSDictionary *monitor) {
     return CGRectContainsPoint(bounds, CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)));
 }
 
-static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor) {
+static BOOL statusAtPoint(AXUIElementRef system, pid_t pid, NSString *identifier, CGPoint point) {
+    AXUIElementRef hit = NULL;
+    if (AXUIElementCopyElementAtPosition(system, point.x, point.y, &hit) != kAXErrorSuccess || !hit) return NO;
+    id element = CFBridgingRelease(hit);
+    for (NSUInteger depth = 0; element && depth < 8; depth++) {
+        AXUIElementRef current = (__bridge AXUIElementRef)element;
+        if ([attribute(current, CFSTR("AXIdentifier")) isEqual:identifier]) return YES;
+        pid_t owner = 0;
+        AXUIElementGetPid(current, &owner);
+        if (owner == pid && [attribute(current, kAXRoleAttribute) isEqual:(__bridge NSString *)kAXMenuBarItemRole] && [attribute(current, kAXTitleAttribute) length] == 0) return YES;
+        element = attribute(current, kAXParentAttribute);
+    }
+    return NO;
+}
+
+static NSDictionary *visibleStatusItem(AXUIElementRef system, pid_t pid, NSString *identifier, NSDictionary *monitor) {
+    double screenTop = NSScreen.screens.firstObject.frame.size.height;
+    for (NSScreen *screen in NSScreen.screens) {
+        NSRect screenFrame = screen.frame;
+        CGRect bounds = CGRectMake(NSMinX(screenFrame), screenTop - NSMaxY(screenFrame), screenFrame.size.width, screenFrame.size.height);
+        if (!matchesMonitor(bounds, monitor)) continue;
+        double y = bounds.origin.y + MAX(12, NSStatusBar.systemStatusBar.thickness / 2);
+        for (double x = CGRectGetMaxX(bounds) - 3; x >= CGRectGetMinX(bounds); x -= 6) {
+            if (!statusAtPoint(system, pid, identifier, CGPointMake(x, y))) continue;
+            double left = x, right = x, top = y, bottom = y;
+            while (x - left < 100 && statusAtPoint(system, pid, identifier, CGPointMake(left - 1, y))) left--;
+            while (right - x < 100 && statusAtPoint(system, pid, identifier, CGPointMake(right + 1, y))) right++;
+            while (top > CGRectGetMinY(bounds) && y - top < 60 && statusAtPoint(system, pid, identifier, CGPointMake(x, top - 1))) top--;
+            while (bottom - y < 60 && statusAtPoint(system, pid, identifier, CGPointMake(x, bottom + 1))) bottom++;
+            return @{ @"x":@(left), @"y":@(top), @"width":@(right - left + 1), @"height":@(bottom - top + 1), @"source":@"accessibility-hit-test" };
+        }
+    }
+    return nil;
+}
+
+static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor, BOOL validateHit) {
     AXUIElementRef application = AXUIElementCreateApplication(pid);
     id extras = attribute(application, kAXExtrasMenuBarAttribute);
     CFRelease(application);
@@ -68,6 +104,17 @@ static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor) {
         if (!AXValueGetValue((__bridge AXValueRef)position, kAXValueCGPointType, &point) || !AXValueGetValue((__bridge AXValueRef)size, kAXValueCGSizeType, &dimensions)) continue;
         CGRect frame = { point, dimensions };
         if (dimensions.width <= 0 || dimensions.width > 100 || dimensions.height <= 0 || dimensions.height > 100 || !matchesMonitor(frame, monitor)) continue;
+        NSString *identifier = attribute(element, CFSTR("AXIdentifier"));
+        NSString *expectedIdentifier = [NSString stringWithFormat:@"anyq-status-%d", pid];
+        if (validateHit || [identifier isEqual:expectedIdentifier]) {
+            AXUIElementRef system = AXUIElementCreateSystemWide();
+            // Some macOS 26 hosts report a stale status-item frame. Validate
+            // against the visible native hit target before posting mouse input.
+            BOOL visible = statusAtPoint(system, pid, expectedIdentifier, CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)));
+            NSDictionary *actual = visible ? nil : visibleStatusItem(system, pid, expectedIdentifier, monitor);
+            CFRelease(system);
+            if (!visible) return actual;
+        }
         return @{ @"x":@(point.x), @"y":@(point.y), @"width":@(dimensions.width), @"height":@(dimensions.height), @"source":@"accessibility" };
     }
     return nil;
@@ -76,21 +123,158 @@ static NSDictionary *statusItem(pid_t pid, NSDictionary *monitor) {
 static void key(CGKeyCode code, CGEventFlags flags) {
     for (int down = 1; down >= 0; down--) {
         CGEventRef event = CGEventCreateKeyboardEvent(NULL, code, down);
-        CGEventSetFlags(event, flags);
+        // Each shortcut releases its modifiers before the next operation.
+        CGEventSetFlags(event, down ? flags : 0);
         CGEventPost(kCGHIDEventTap, event);
         CFRelease(event);
     }
 }
 
+static id findIdentifier(AXUIElementRef element, NSString *identifier, NSString *role, NSUInteger depth) {
+    if (depth > 40) return nil;
+    if ([attribute(element, CFSTR("AXIdentifier")) isEqual:identifier] && (!role || [attribute(element, kAXRoleAttribute) isEqual:role])) {
+        id position = attribute(element, kAXPositionAttribute);
+        id size = attribute(element, kAXSizeAttribute);
+        CGPoint point;
+        CGSize dimensions;
+        if (position && size && AXValueGetValue((__bridge AXValueRef)position, kAXValueCGPointType, &point) && AXValueGetValue((__bridge AXValueRef)size, kAXValueCGSizeType, &dimensions) && dimensions.width > 0 && dimensions.height > 0) {
+            return @{ @"x":@(point.x), @"y":@(point.y), @"width":@(dimensions.width), @"height":@(dimensions.height) };
+        }
+    }
+    NSArray *children = attribute(element, kAXChildrenAttribute);
+    for (id child in children) {
+        id found = findIdentifier((__bridge AXUIElementRef)child, identifier, role, depth + 1);
+        if (found) return found;
+    }
+    return nil;
+}
+
+static id visibleButton(AXUIElementRef element, NSString *title, NSUInteger depth) {
+    if (depth > 40) return nil;
+    if ([attribute(element, kAXRoleAttribute) isEqual:(__bridge NSString *)kAXButtonRole]
+        && ([attribute(element, kAXTitleAttribute) isEqual:title] || [attribute(element, kAXDescriptionAttribute) isEqual:title])
+        && [attribute(element, kAXEnabledAttribute) boolValue]) {
+        CGPoint point;
+        CGSize size;
+        id position = attribute(element, kAXPositionAttribute), dimensions = attribute(element, kAXSizeAttribute);
+        if (position && dimensions && AXValueGetValue((__bridge AXValueRef)position, kAXValueCGPointType, &point)
+            && AXValueGetValue((__bridge AXValueRef)dimensions, kAXValueCGSizeType, &size) && size.width > 0 && size.height > 0) {
+            AXUIElementRef system = AXUIElementCreateSystemWide(), hit = NULL;
+            AXUIElementCopyElementAtPosition(system, point.x + size.width / 2, point.y + size.height / 2, &hit);
+            CFRelease(system);
+            id candidate = CFBridgingRelease(hit);
+            for (NSUInteger ancestor = 0; candidate && ancestor < 8; ancestor++) {
+                AXUIElementRef current = (__bridge AXUIElementRef)candidate;
+                if ([attribute(current, kAXRoleAttribute) isEqual:(__bridge NSString *)kAXButtonRole]
+                    && ([attribute(current, kAXTitleAttribute) isEqual:title] || [attribute(current, kAXDescriptionAttribute) isEqual:title])) {
+                    return @{ @"x":@(point.x), @"y":@(point.y), @"width":@(size.width), @"height":@(size.height) };
+                }
+                candidate = attribute(current, kAXParentAttribute);
+            }
+        }
+    }
+    for (id child in attribute(element, kAXChildrenAttribute)) {
+        id found = visibleButton((__bridge AXUIElementRef)child, title, depth + 1);
+        if (found) return found;
+    }
+    return nil;
+}
+
+static void accessibilityTree(AXUIElementRef element, NSMutableArray *result, NSUInteger depth) {
+    if (depth > 40 || result.count > 5000) return;
+    NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{ @"depth":@(depth) }];
+    for (NSString *key in @[@"AXRole", @"AXIdentifier", @"AXTitle", @"AXDescription", @"AXHidden"]) {
+        id value = attribute(element, (__bridge CFStringRef)key);
+        if ([value isKindOfClass:NSString.class] || [value isKindOfClass:NSNumber.class]) item[key] = value;
+    }
+    [result addObject:item];
+    for (id child in attribute(element, kAXChildrenAttribute)) {
+        accessibilityTree((__bridge AXUIElementRef)child, result, depth + 1);
+    }
+}
+
 static id perform(NSDictionary *command) {
     NSString *action = command[@"action"];
+    if ([action isEqual:@"focused-button"]) {
+        AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
+        id focused = attribute(application, kAXFocusedWindowAttribute);
+        CFRelease(application);
+        id found = focused ? visibleButton((__bridge AXUIElementRef)focused, command[@"title"], 0) : nil;
+        return found ?: [NSNull null];
+    }
+    if ([action isEqual:@"cursor-position"]) {
+        CGEventRef event = CGEventCreate(NULL);
+        CGPoint point = CGEventGetLocation(event);
+        CFRelease(event);
+        return @{ @"x":@(point.x), @"y":@(point.y) };
+    }
+    if ([action isEqual:@"window-order"]) {
+        NSArray *all = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
+        NSMutableArray *result = [NSMutableArray array];
+        for (NSDictionary *window in all) {
+            if ([window[(id)kCGWindowLayer] intValue] != 0) continue;
+            [result addObject:@{ @"pid":window[(id)kCGWindowOwnerPID], @"handle":window[(id)kCGWindowNumber] }];
+        }
+        return result;
+    }
+    if ([action isEqual:@"fixture-window"]) {
+        if (![command[@"visible"] boolValue]) {
+            [fixtureWindow close];
+            fixtureWindow = nil;
+            [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
+            return @YES;
+        }
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+        if (!fixtureWindow) {
+            fixtureWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 900, 600) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+            fixtureWindow.releasedWhenClosed = NO;
+            fixtureWindow.title = @"Independent application fixture";
+            [fixtureWindow center];
+        }
+        [fixtureWindow makeKeyAndOrderFront:nil];
+        [NSApp activateIgnoringOtherApps:YES];
+        return @{ @"pid":@(getpid()), @"handle":@(fixtureWindow.windowNumber) };
+    }
     if ([action isEqual:@"capabilities"]) return @{ @"input":@(CGPreflightPostEventAccess()), @"capture":@(CGPreflightScreenCaptureAccess()), @"screens":@(NSScreen.screens.count) };
+    if ([action isEqual:@"double-click-interval"]) return @(NSEvent.doubleClickInterval);
+    if ([action isEqual:@"ax-tree"]) {
+        AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
+        NSMutableArray *result = [NSMutableArray array];
+        accessibilityTree(application, result, 0);
+        CFRelease(application);
+        return result;
+    }
+    if ([action isEqual:@"ax-rect"]) {
+        AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
+        id found = findIdentifier(application, command[@"identifier"], command[@"role"], 0);
+        CFRelease(application);
+        return found ?: [NSNull null];
+    }
     if ([action isEqual:@"windows"]) return windows([command[@"pid"] intValue]);
     if ([action isEqual:@"process-path"]) {
         char path[PROC_PIDPATHINFO_MAXSIZE];
         int length = proc_pidpath([command[@"pid"] intValue], path, sizeof(path));
         NSCAssert(length > 0, @"Cannot inspect owner executable path");
         return [NSString stringWithUTF8String:path];
+    }
+    if ([action isEqual:@"application-state"]) {
+        NSRunningApplication *application = [NSRunningApplication runningApplicationWithProcessIdentifier:[command[@"pid"] intValue]];
+        return @{ @"running":@(application && !application.terminated), @"regular":@(application && application.activationPolicy == NSApplicationActivationPolicyRegular), @"accessory":@(application && application.activationPolicy == NSApplicationActivationPolicyAccessory), @"active":@(application.active) };
+    }
+    if ([action isEqual:@"focused-input"]) {
+        AXUIElementRef system = AXUIElementCreateSystemWide();
+        id focusedApplication = attribute(system, kAXFocusedApplicationAttribute);
+        CFRelease(system);
+        if (!focusedApplication) return NSNull.null;
+        pid_t pid = 0;
+        AXUIElementGetPid((__bridge AXUIElementRef)focusedApplication, &pid);
+        if (pid != [command[@"pid"] intValue]) return NSNull.null;
+        id input = attribute((__bridge AXUIElementRef)focusedApplication, kAXFocusedUIElementAttribute);
+        if (!input) return NSNull.null;
+        NSString *role = attribute((__bridge AXUIElementRef)input, kAXRoleAttribute);
+        if (![@[@"AXTextField", @"AXComboBox", @"AXTextArea"] containsObject:role]) return NSNull.null;
+        id value = attribute((__bridge AXUIElementRef)input, kAXValueAttribute);
+        return @{ @"role":role, @"value":value ?: NSNull.null };
     }
     if ([action isEqual:@"focus"]) {
         NSRunningApplication *application = [NSRunningApplication runningApplicationWithProcessIdentifier:[command[@"pid"] intValue]];
@@ -112,7 +296,7 @@ static id perform(NSDictionary *command) {
     if ([action isEqual:@"tray"]) {
         // macOS 26 hosts status-item windows in Control Center. Accessibility
         // retains the item's application ownership and global click bounds.
-        NSDictionary *item = statusItem([command[@"pid"] intValue], command[@"monitor"]);
+        NSDictionary *item = statusItem([command[@"pid"] intValue], command[@"monitor"], [command[@"validate_hit"] boolValue]);
         if (item) return item;
 
         for (NSDictionary *window in windows([command[@"pid"] intValue])) {
@@ -184,17 +368,34 @@ static id perform(NSDictionary *command) {
         return @(displays.count);
     }
     NSCAssert(CGPreflightPostEventAccess(), @"Native input requires Accessibility permission");
-    if ([action isEqual:@"click"]) {
+    if ([action isEqual:@"move"]) {
+        CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, CGPointMake([command[@"x"] doubleValue], [command[@"y"] doubleValue]), kCGMouseButtonLeft);
+        CGEventSetFlags(event, 0);
+        CGEventPost(kCGHIDEventTap, event);
+        CFRelease(event);
+    } else if ([action isEqual:@"click"]) {
         CGPoint point = CGPointMake([command[@"x"] doubleValue], [command[@"y"] doubleValue]);
         BOOL right = [command[@"right"] boolValue];
         CGEventRef move = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, point, kCGMouseButtonLeft);
+        CGEventSetFlags(move, 0);
         CGEventPost(kCGHIDEventTap, move);
         CFRelease(move);
-        for (int down = 1; down >= 0; down--) {
-            CGEventType type = right ? (down ? kCGEventRightMouseDown : kCGEventRightMouseUp) : (down ? kCGEventLeftMouseDown : kCGEventLeftMouseUp);
-            CGEventRef event = CGEventCreateMouseEvent(NULL, type, point, right ? kCGMouseButtonRight : kCGMouseButtonLeft);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
+        int clicks = [command[@"double_click"] boolValue] ? 2 : 1;
+        for (int click = 1; click <= clicks; click++) {
+            if (click > 1) {
+                double interval = command[@"click_interval"] ? [command[@"click_interval"] doubleValue] : MIN(0.04, NSEvent.doubleClickInterval / 4);
+                [NSThread sleepForTimeInterval:interval];
+            }
+            for (int down = 1; down >= 0; down--) {
+                CGEventType type = right ? (down ? kCGEventRightMouseDown : kCGEventRightMouseUp) : (down ? kCGEventLeftMouseDown : kCGEventLeftMouseUp);
+                CGEventRef event = CGEventCreateMouseEvent(NULL, type, point, right ? kCGMouseButtonRight : kCGMouseButtonLeft);
+                CGEventSetFlags(event, 0);
+                // Popover activation can reset AppKit's click count between presses.
+                // Exercise physical timing instead of preclassifying the second click.
+                CGEventSetIntegerValueField(event, kCGMouseEventClickState, 1);
+                CGEventPost(kCGHIDEventTap, event);
+                CFRelease(event);
+            }
         }
     } else if ([action isEqual:@"key"]) {
         key([command[@"code"] unsignedShortValue], [command[@"flags"] unsignedLongLongValue]);

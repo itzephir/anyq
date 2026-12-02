@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      native_macos_goldens:
+        description: Generate deterministic native SwiftUI screenshot review artifacts
+        type: boolean
+        default: false
       website_goldens:
         description: Generate deterministic native website screenshot review artifacts
         type: boolean
@@ -20,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   lint:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens && !inputs.native_macos_goldens)
     name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,12 +51,14 @@ jobs:
       - run: python tooling/check_architecture.py
       - run: cargo run --locked -p anyq-architecture-lint
       - run: cargo fmt --all --check
+      - name: Use Ubuntu primary archive
+        run: sudo python3 tooling/prepare_ubuntu_mirror.py
       - name: Desktop build prerequisites
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev librsvg2-dev patchelf
       - run: npx prettier --check 'apps/desktop/ui/**/*.{html,css,js,json}' apps/desktop/tauri.conf.json tests/desktop/config.json
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
   build-and-unit-tests:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens && !inputs.native_macos_goldens)
     name: Build & unit tests (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -67,7 +73,7 @@ jobs:
       - run: cargo build --workspace --locked
       - run: cargo test --workspace --lib --bins --exclude anyq-queue-sqlite --exclude anyq-config-file --locked
   integration-tests:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens && !inputs.native_macos_goldens)
     name: Integration tests (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -96,7 +102,9 @@ jobs:
         run: taskpolicy -b cargo test --locked -p anyq --test workflow --features integration-test-hooks output_regressions
       - name: Native Ctrl+C integration tests
         run: cargo test --locked -p anyq --test interruptions --features integration-test-hooks
-      - run: cargo build --locked -p anyq
+      - run: cargo build --locked -p anyq -p anyq-macos-bridge
+      - name: Shared panel helper real-process boundary
+        run: python tooling/test_macos_bridge.py --cli target/debug/anyq${{ runner.os == 'Windows' && '.exe' || '' }} --helper target/debug/anyq-panel-service${{ runner.os == 'Windows' && '.exe' || '' }}
       - name: Linux login entry validation prerequisites
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libglib2.0-bin desktop-file-utils
@@ -116,10 +124,15 @@ jobs:
       - run: python examples/shell.py
 
   desktop:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens && !inputs.native_macos_goldens)
     uses: ./.github/workflows/desktop.yml
-  website-ui:
+  native-macos:
     if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
+    uses: ./.github/workflows/native-macos.yml
+    with:
+      mode: ${{ inputs.native_macos_goldens && 'generate' || 'verify' }}
+  website-ui:
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens && !inputs.native_macos_goldens)
     uses: ./.github/workflows/website-ui.yml
     with:
       mode: verify
@@ -134,10 +147,10 @@ jobs:
     with:
       mode: generate
   distribution:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens && !inputs.native_macos_goldens)
     uses: ./.github/workflows/distribution.yml
   website:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens)
+    if: github.event_name != 'workflow_dispatch' || (!inputs.desktop_goldens && !inputs.website_goldens && !inputs.native_macos_goldens)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -169,6 +182,7 @@ jobs:
         website,
         website-ui,
         desktop,
+        native-macos,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -181,6 +195,7 @@ jobs:
           DISTRIBUTION_RESULT: ${{ needs.distribution.result }}
           WEBSITE_RESULT: ${{ needs.website.result }}
           WEBSITE_UI_RESULT: ${{ needs['website-ui'].result }}
+          NATIVE_MACOS_RESULT: ${{ needs['native-macos'].result }}
           DESKTOP_RESULT: ${{ needs.desktop.result }}
         run: |
           test "$LINT_RESULT" = success
@@ -190,6 +205,7 @@ jobs:
           test "$WEBSITE_RESULT" = success
           test "$WEBSITE_UI_RESULT" = success
           test "$DESKTOP_RESULT" = success
+          test "$NATIVE_MACOS_RESULT" = success
   deploy-dev:
     needs: ci-passed
     if: >-

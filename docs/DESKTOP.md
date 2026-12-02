@@ -1,5 +1,9 @@
 # Desktop queue panel
 
+For the SwiftUI/AppKit macOS application and its build/acceptance workflow, see
+[NATIVE-MACOS.md](NATIVE-MACOS.md). The Tauri renderer below remains the Linux/Windows
+client and an additional macOS shared-runtime regression target during migration.
+
 The panel, application icon and native tray share the logo maintained in
 [branding/](../branding/README.md), also used by the website and favicon.
 Both panel surfaces select its light/dark palette from their resolved theme.

@@ -1,0 +1,396 @@
+{
+  "version": 1,
+  "clock_ms": 1735732800000,
+  "timezone": "UTC",
+  "comparison": {
+    "perceptual_threshold": 0.01,
+    "include_antialiasing": false,
+    "max_changed_pixels": 0,
+    "determinism_max_changed_pixels": 0
+  },
+  "cases": [
+    {
+      "id": "main-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1
+    },
+    {
+      "id": "compact-light",
+      "theme": "light",
+      "surface": "compact",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": null
+    },
+    {
+      "id": "settings-light",
+      "theme": "light",
+      "surface": "settings",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": null
+    },
+    {
+      "id": "main-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1
+    },
+    {
+      "id": "compact-dark",
+      "theme": "dark",
+      "surface": "compact",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": null
+    },
+    {
+      "id": "settings-dark",
+      "theme": "dark",
+      "surface": "settings",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": null
+    },
+    {
+      "id": "narrow-ru-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "ru",
+      "viewport": [
+        390,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1
+    },
+    {
+      "id": "narrow-ru-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "ru",
+      "viewport": [
+        390,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1
+    },
+    {
+      "id": "empty-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "empty",
+      "task": null
+    },
+    {
+      "id": "missing-dark-ru",
+      "theme": "dark",
+      "surface": "main",
+      "language": "ru",
+      "fixture": "missing",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null
+    },
+    {
+      "id": "compact-one-light",
+      "theme": "light",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240
+    },
+    {
+      "id": "compact-one-dark",
+      "theme": "dark",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240
+    },
+    {
+      "id": "compact-missing-dark-ru",
+      "theme": "dark",
+      "surface": "compact",
+      "language": "ru",
+      "fixture": "missing",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 280
+    },
+    {
+      "id": "compact-empty-light",
+      "theme": "light",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "empty",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240
+    },
+    {
+      "id": "settings-login-error-light",
+      "theme": "light",
+      "surface": "settings",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "login_error": true
+    },
+    {
+      "id": "details-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1,
+      "scroll": "bottom",
+      "capture_anchor": "task-3"
+    },
+    {
+      "id": "all-topics-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null
+    },
+    {
+      "id": "details-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1,
+      "scroll": "bottom",
+      "capture_anchor": "task-3"
+    },
+    {
+      "id": "all-topics-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null
+    },
+    {
+      "id": "main-double-click-light",
+      "theme": "light",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1,
+      "open_with_status_double_click": true
+    },
+    {
+      "id": "main-double-click-dark",
+      "theme": "dark",
+      "surface": "main",
+      "language": "en",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": "cpu",
+      "task": 1,
+      "open_with_status_double_click": true
+    },
+    {
+      "id": "compact-context-light",
+      "theme": "light",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240,
+      "context_menu": {
+        "selection": "none",
+        "pointer": "status-item"
+      }
+    },
+    {
+      "id": "compact-context-dark",
+      "theme": "dark",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240,
+      "context_menu": {
+        "selection": "none",
+        "pointer": "status-item"
+      }
+    }
+  ],
+  "fixtures": {
+    "compact_one": {
+      "file": "compact-one.db",
+      "kind": "queue",
+      "commands": [
+        [
+          "topic",
+          "create",
+          "test-topic",
+          "-c",
+          "1"
+        ],
+        [
+          "task",
+          "create",
+          "test-a",
+          "-t",
+          "test-topic"
+        ],
+        [
+          "task",
+          "create",
+          "test-b",
+          "-t",
+          "test-topic"
+        ],
+        [
+          "task",
+          "create",
+          "test-c",
+          "-t",
+          "test-topic"
+        ]
+      ]
+    },
+    "unicode_names": {
+      "file": "unicode-names.db",
+      "kind": "queue",
+      "commands": [
+        [
+          "topic",
+          "create",
+          "caf\u00e9",
+          "-c",
+          "1"
+        ],
+        [
+          "topic",
+          "create",
+          "cafe\u0301",
+          "-c",
+          "1"
+        ],
+        [
+          "task",
+          "create",
+          "unicode-first",
+          "-t",
+          "caf\u00e9"
+        ],
+        [
+          "task",
+          "create",
+          "unicode-second",
+          "-t",
+          "cafe\u0301"
+        ]
+      ]
+    }
+  },
+  "backdrop_rgb": "e6e9ed",
+  "native_scale": 1,
+  "capture_inset": 4,
+  "cursor": [
+    40,
+    750
+  ]
+}

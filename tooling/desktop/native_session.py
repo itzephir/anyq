@@ -10,8 +10,16 @@ import time
 from pathlib import Path
 
 
+def window_precedes(windows, first, second):
+    order = [window["handle"] for window in windows]
+    return (
+        first in order and second in order and order.index(first) < order.index(second)
+    )
+
+
 class NativeSession:
-    def __init__(self, directory, environment=None):
+    def __init__(self, directory, environment=None, validate_status_item=False):
+        self.validate_status_item = validate_status_item
         source = Path(__file__).parent / "native"
         self.log = (Path(directory) / "native.log").open("ab")
         if sys.platform == "darwin":
@@ -92,10 +100,29 @@ class NativeSession:
             result = self.call(action, **values)
             if predicate(result):
                 return result
-            assert time.monotonic() < deadline, (action, result)
+            if time.monotonic() >= deadline:
+                if sys.platform == "darwin" and action in (
+                    "ax-rect",
+                    "menu-open",
+                    "focused-input",
+                ):
+                    self.call("ax-tree", pid=values["pid"])
+                    if os.environ.get("GITHUB_ACTIONS") == "true":
+                        subprocess.run(
+                            [
+                                "screencapture",
+                                "-x",
+                                str(Path(self.log.name).with_suffix(".failure.png")),
+                            ],
+                            check=False,
+                            timeout=20,
+                        )
+                raise AssertionError((action, result))
             time.sleep(0.05)
 
-    def click_tray(self, pid, right=False, monitor=None):
+    def click_tray(
+        self, pid, right=False, monitor=None, double_click=False, click_interval=None
+    ):
         def matches(rect):
             return rect and (
                 monitor is None
@@ -111,6 +138,7 @@ class NativeSession:
             "tray",
             predicate=matches,
             pid=pid,
+            **({"validate_hit": True} if self.validate_status_item else {}),
             **({"monitor": monitor["bounds"]} if monitor else {}),
         )
         self.call(
@@ -118,6 +146,10 @@ class NativeSession:
             x=rect["x"] + rect["width"] / 2,
             y=rect["y"] + rect["height"] / 2,
             right=right,
+            **({"double_click": True} if double_click else {}),
+            **(
+                {"click_interval": click_interval} if click_interval is not None else {}
+            ),
         )
         return rect
 
@@ -131,6 +163,7 @@ class NativeSession:
                 "end": (119, 0),
                 "home": (115, 0),
                 "close": (13, 1 << 20),
+                "quit": (12, 1 << 20),
                 "go": (5, (1 << 20) | (1 << 17)),
                 "select-all": (0, 1 << 20),
                 "copy": (8, 1 << 20),

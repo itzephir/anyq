@@ -44,6 +44,9 @@ jobs:
       - run: python -m pip install -r tooling/requirements-desktop.txt
       - name: Verify screenshot comparison contracts
         run: python -m unittest discover -s tooling/desktop -p '*_test.py'
+      - name: Use Ubuntu primary archive
+        if: runner.os == 'Linux'
+        run: sudo python3 tooling/prepare_ubuntu_mirror.py
       - name: Linux graphical session
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev librsvg2-dev patchelf xvfb dbus-x11 openbox

@@ -6,10 +6,7 @@
 mod commands;
 mod compact_layout;
 mod compact_window;
-mod controller;
-mod panel_session;
-mod preference_input;
-mod presentation;
+use anyq_desktop_runtime::{controller, preference_input, presentation};
 mod shell;
 
 #[cfg(feature = "integration-test-hooks")]
@@ -295,6 +292,3 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;
