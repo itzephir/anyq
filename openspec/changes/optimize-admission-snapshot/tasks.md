@@ -13,4 +13,8 @@
 ## 3. Integration verification
 
 - [x] 3.1 Pass all required local formatting, lint, workspace, architecture, OpenSpec and native interruption checks, and review the final diff.
-- [ ] 3.2 Open the PR and verify the applicable Linux, macOS and Windows integration checks against its current head.
+- [x] 3.2 Open the PR and verify the applicable Linux, macOS and Windows integration checks against its current head.
+
+PR [#29](https://github.com/itzephir/anyq/pull/29) implementation `ba3b670` passed
+all three build/unit and integration jobs, including SQLite, CLI workflow and
+native Ctrl+C, in [CI run 46896880365](https://github.com/itzephir/anyq/actions/runs/46896880365).
