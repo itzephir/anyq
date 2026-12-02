@@ -111,7 +111,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         let point = event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
         let previousPoint = previous.map { $0.window?.convertPoint(toScreen: $0.locationInWindow) ?? point }
         let nearby = previousPoint.map { hypot(point.x - $0.x, point.y - $0.y) <= 4 } ?? false
-        let doubleClick = interval.map { $0 > 0 && $0 <= NSEvent.doubleClickInterval && nearby } == true
+        let doubleClickInterval = min(NSEvent.doubleClickInterval, 0.2)
+        let doubleClick = interval.map { $0 > 0 && $0 <= doubleClickInterval && nearby } == true
         lastStatusPress = event
         let clickCount = doubleClick ? 2 : 1
         #if INTEGRATION_TEST_HOOKS

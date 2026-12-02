@@ -382,7 +382,10 @@ static id perform(NSDictionary *command) {
         CFRelease(move);
         int clicks = [command[@"double_click"] boolValue] ? 2 : 1;
         for (int click = 1; click <= clicks; click++) {
-            if (click > 1) [NSThread sleepForTimeInterval:MIN(0.04, NSEvent.doubleClickInterval / 4)];
+            if (click > 1) {
+                double interval = command[@"click_interval"] ? [command[@"click_interval"] doubleValue] : MIN(0.04, NSEvent.doubleClickInterval / 4);
+                [NSThread sleepForTimeInterval:interval];
+            }
             for (int down = 1; down >= 0; down--) {
                 CGEventType type = right ? (down ? kCGEventRightMouseDown : kCGEventRightMouseUp) : (down ? kCGEventLeftMouseDown : kCGEventLeftMouseUp);
                 CGEventRef event = CGEventCreateMouseEvent(NULL, type, point, right ? kCGMouseButtonRight : kCGMouseButtonLeft);

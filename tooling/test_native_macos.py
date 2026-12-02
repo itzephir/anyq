@@ -248,6 +248,12 @@ def status_item_gestures(application, native):
                 application.wait(lambda value: value["popover"] == expected_popover)
                 assert_preserved(before, cover)
 
+            native.click_tray(
+                application.process.pid, double_click=True, click_interval=0.26
+            )
+            application.wait(lambda value: not value["popover"])
+            assert_preserved(before, cover)
+
             native.click_tray(application.process.pid)
             application.wait(lambda value: value["popover"] and value["active"])
             native.key("escape")
@@ -304,6 +310,8 @@ def status_item_gestures(application, native):
                     "mode": mode,
                     "compact_initially_open": initially_open,
                     "single_clicks_preserved_main": True,
+                    "deliberate_close_interval_ms": 260,
+                    "deliberate_close_preserved_main": True,
                     "escape_preserved_main": True,
                     "context_menu_preserved_main": True,
                     "double_click_requested_in_handler": True,

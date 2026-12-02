@@ -100,6 +100,27 @@ def run(options):
                     ]
                     assert fixtures.call(["daemon", "status"], database) == owner_status
                     assert queue_fingerprint(database) == before
+                    native.click_tray(
+                        application.pid, double_click=True, click_interval=0.26
+                    )
+                    deadline = time.monotonic() + 2 * native.call(
+                        "double-click-interval"
+                    )
+                    while True:
+                        windows = native.call("windows", pid=application.pid)
+                        assert not any(window["width"] > 500 for window in windows), (
+                            windows
+                        )
+                        if time.monotonic() >= deadline:
+                            assert not any(
+                                window["width"] > 280 and window["height"] > 100
+                                for window in windows
+                            ), windows
+                            break
+                        time.sleep(0.02)
+                    assert native.call("application-state", pid=application.pid)[
+                        "accessory"
+                    ]
                     tray = native.click_tray(application.pid)
                     native.wait(
                         "ax-rect", pid=application.pid, identifier="compact-open-window"
@@ -275,6 +296,7 @@ def run(options):
                             "compact_window": compact,
                             "cmd_q_hides_dock_preserves_owner": True,
                             "status_double_click_restores_main_and_dock": True,
+                            "deliberate_close_preserves_menu_bar_only": True,
                             "compact_dismiss_preserves_background_main": True,
                             "explicit_quit": "compact"
                             if cycle == 0

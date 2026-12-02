@@ -4,8 +4,8 @@ The macOS application uses SwiftUI views hosted in AppKit windows and an
 NSPopover anchored to NSStatusItem. Left-click toggles the summary; a native
 double click opens the main window directly on the second press without a
 gesture-delay timer. The button and automatic popover close delegate share
-mouse-down handling, using timestamps within the system double-click interval
-and a four-point movement tolerance. This survives activation resetting the
+mouse-down handling, using the shorter of 200 milliseconds and the system
+double-click interval, with a four-point movement tolerance. This survives activation resetting the
 native click count and the transient popover consuming the second press.
 Right-click
 or Control-click presents a native context menu. The menu is presented explicitly

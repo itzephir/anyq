@@ -22,7 +22,7 @@ A normal left click on the macOS menu-bar icon SHALL toggle an anchored transien
 - **WHEN** macOS delivers the second left click of a double click on the status item
 - **THEN** the main window opens directly in that event handler without a delayed gesture timer or dependency on a later reopen event
 - **AND** this also works when activation resets the native click count or the transient popover consumes the second press before the status button receives it, with the compact summary initially open or closed
-- **AND** presses outside the system double-click interval only toggle the compact summary without subsequently restoring the main window
+- **AND** presses more than 200 milliseconds apart (or outside a shorter system double-click interval) only toggle the compact summary without subsequently restoring the main window
 
 #### Scenario: Left click on macOS 27
 - **WHEN** the user left-clicks the menu-bar icon with the main window closed

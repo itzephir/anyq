@@ -13,6 +13,9 @@ test hooks and with normal popover animation.
 Both native delivery paths now share timestamp/position recognition on mouse-down;
 explicit popover closing bypasses automatic-close delegation. Separate presses,
 Escape, right-menu tracking and background ordering retain negative coverage.
+Recognition is capped at 200 ms, respecting a shorter system preference. Native
+negative coverage posts a 260 ms open/close pair and rejects main-window or Dock
+restoration; production packages cover it without test hooks or disabled animation.
 Current native verification and installation evidence will be recorded here once
 those checks finish; tasks 6.1 and 6.2 have been reopened until then.
 

@@ -120,7 +120,9 @@ class NativeSession:
                 raise AssertionError((action, result))
             time.sleep(0.05)
 
-    def click_tray(self, pid, right=False, monitor=None, double_click=False):
+    def click_tray(
+        self, pid, right=False, monitor=None, double_click=False, click_interval=None
+    ):
         def matches(rect):
             return rect and (
                 monitor is None
@@ -145,6 +147,9 @@ class NativeSession:
             y=rect["y"] + rect["height"] / 2,
             right=right,
             **({"double_click": True} if double_click else {}),
+            **(
+                {"click_interval": click_interval} if click_interval is not None else {}
+            ),
         )
         return rect
 
