@@ -278,6 +278,42 @@
       "topic": "cpu",
       "task": 1,
       "open_with_status_double_click": true
+    },
+    {
+      "id": "compact-context-light",
+      "theme": "light",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240,
+      "context_menu": {
+        "selection": "none",
+        "pointer": "status-item"
+      }
+    },
+    {
+      "id": "compact-context-dark",
+      "theme": "dark",
+      "surface": "compact",
+      "language": "en",
+      "fixture": "compact_one",
+      "viewport": [
+        900,
+        600
+      ],
+      "topic": null,
+      "task": null,
+      "max_height": 240,
+      "context_menu": {
+        "selection": "none",
+        "pointer": "status-item"
+      }
     }
   ],
   "fixtures": {

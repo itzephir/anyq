@@ -10,6 +10,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     let popover = NSPopover()
     private var renderedPreferences: PanelPreferences?
     private var compactReturnApplication: NSRunningApplication?
+    private var pendingContextMenuEvent: NSEvent?
+    private var presentingContextMenu = false
     #if INTEGRATION_TEST_HOOKS
     private var testDriver: NativeTestDriver?
     private(set) var statusActionCount = 0
@@ -36,6 +38,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         entry["event"] = NSApp.currentEvent.map { Int($0.type.rawValue) } ?? -1
         interactionTrace.append(entry)
         if interactionTrace.count > 50 { interactionTrace.removeFirst() }
+        testDriver?.recordInteractionTrace(interactionTrace)
     }
     #endif
 
@@ -87,29 +90,23 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
     @objc private func statusClicked(_ sender: Any?) {
         guard let event = NSApp.currentEvent else { return }
+        let clickCount = event.type == .leftMouseUp ? event.clickCount : 1
         #if INTEGRATION_TEST_HOOKS
         traceInteraction("status-action")
         statusActionCount += 1
         statusEventType = Int(event.type.rawValue)
-        statusClickCount = event.clickCount
+        statusClickCount = clickCount
         statusMainRequestedInHandler = false
         #endif
-        if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
-            if popover.isShown { restoreCompactFocus() } else { compactReturnApplication = nil }
-            popover.performClose(nil)
-            if let button = statusItem.button {
-                #if INTEGRATION_TEST_HOOKS
-                contextMenuTracking = true
-                defer { contextMenuTracking = false }
-                #endif
-                NSMenu.popUpContextMenu(contextMenu(), with: event, for: button)
-            }
-        } else if event.clickCount == 2 {
+        if event.type == .rightMouseUp || event.type == .leftMouseUp && event.modifierFlags.contains(.control) {
+            guard pendingContextMenuEvent == nil else { return }
+            presentContextMenu(event)
+        } else if clickCount == 2 {
             showMain()
             #if INTEGRATION_TEST_HOOKS
             statusMainRequestedInHandler = true
             #endif
-        } else if event.clickCount < 2 { togglePopover() }
+        } else if clickCount < 2 { togglePopover() }
     }
 
     func togglePopover() {
@@ -121,6 +118,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             restoreCompactFocus()
             popover.performClose(nil)
         } else {
+            pendingContextMenuEvent = nil
             let previous = NSWorkspace.shared.frontmostApplication
             compactReturnApplication = previous?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : previous
             #if INTEGRATION_TEST_HOOKS
@@ -136,6 +134,35 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             NSApp.activate(ignoringOtherApps: true)
         }
         updateVisibility()
+    }
+
+    private func queueContextMenu(_ event: NSEvent) {
+        guard pendingContextMenuEvent == nil, !presentingContextMenu else { return }
+        pendingContextMenuEvent = event
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let event = self.pendingContextMenuEvent else { return }
+            self.pendingContextMenuEvent = nil
+            guard self.popover.isShown else { return }
+            self.presentContextMenu(event)
+        }
+    }
+
+    private func presentContextMenu(_ event: NSEvent) {
+        guard !presentingContextMenu, let button = statusItem.button else { return }
+        presentingContextMenu = true
+        defer { presentingContextMenu = false }
+        let hadCompact = popover.isShown
+        if !hadCompact { compactReturnApplication = nil }
+        #if INTEGRATION_TEST_HOOKS
+        contextMenuTracking = true
+        traceInteraction("context-menu-open")
+        defer { contextMenuTracking = false; traceInteraction("context-menu-close") }
+        #endif
+        NSMenu.popUpContextMenu(contextMenu(), with: event, for: button)
+        if hadCompact && popover.isShown {
+            if NSApp.isActive { restoreCompactFocus() } else { compactReturnApplication = nil }
+            popover.performClose(nil)
+        }
     }
 
     private func restoreCompactFocus() {
@@ -163,6 +190,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         mainPresentationCount += 1
         #endif
         if let topic { store.selectedTopic = Data(topic.utf8) }
+        pendingContextMenuEvent = nil
         compactReturnApplication = nil
         popover.performClose(nil)
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
@@ -178,6 +206,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     @objc func settings(_ sender: Any?) { showSettings() }
 
     @objc private func closeWindows(_ sender: Any?) {
+        pendingContextMenuEvent = nil
         compactReturnApplication = nil
         popover.performClose(nil)
         settingsWindow?.close()
@@ -189,6 +218,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     @objc private func quit(_ sender: Any?) { NSApp.terminate(sender) }
 
     func showSettings() {
+        pendingContextMenuEvent = nil
         compactReturnApplication = nil
         popover.performClose(nil)
         if settingsWindow == nil {
@@ -222,11 +252,17 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             restoreCompactFocus()
         } else if let event = NSApp.currentEvent,
                   event.type == .leftMouseDown || event.type == .rightMouseDown,
-                  event.clickCount == 1,
                   let button = statusItem.button, let window = button.window {
             let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
             let point = event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
-            if frame.contains(point) { restoreCompactFocus() }
+            if frame.contains(point) {
+                // Keep the popover as key while the native context menu tracks.
+                if event.type == .rightMouseDown || event.modifierFlags.contains(.control) {
+                    queueContextMenu(event)
+                    return false
+                }
+                if event.clickCount == 1 { restoreCompactFocus() }
+            }
         }
         return true
     }

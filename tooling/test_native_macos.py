@@ -721,7 +721,42 @@ def run(options):
                         and control["y"] + control["height"]
                         <= rect["y"] + rect["height"] - inset
                     ), (rect, control)
+                    if case.get("context_menu"):
+                        assert case["context_menu"] == {
+                            "selection": "none",
+                            "pointer": "status-item",
+                        }
+                        native.click_tray(application.process.pid, right=True)
+                        native.wait("menu-open", pid=application.process.pid)
+                        windows = native.wait(
+                            "windows",
+                            pid=application.process.pid,
+                            predicate=lambda windows: any(
+                                window["layer"] >= 100
+                                and window["width"] > 100
+                                and window["height"] > 50
+                                for window in windows
+                            ),
+                        )
+                        menu = next(
+                            window
+                            for window in windows
+                            if window["layer"] >= 100
+                            and window["width"] > 100
+                            and window["height"] > 50
+                        )
+                        rect = {
+                            key: menu[key] for key in ("x", "y", "width", "height")
+                        } | {"scale": visual["native_scale"]}
+                        result["context_menu"] = rect | case["context_menu"]
                     actual = capture(rect, visual["comparison"], inset)
+                    if case.get("context_menu"):
+                        native.key("escape")
+                        native.wait(
+                            "menu-open",
+                            pid=application.process.pid,
+                            predicate=lambda opened: not opened,
+                        )
                     suffix = "actual" if repetition == 0 else "repeat"
                     actual.save(screenshots.output / f"{case['id']}.{suffix}.png")
                     (screenshots.output / f"{case['id']}.{suffix}.json").write_text(

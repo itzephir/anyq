@@ -27,6 +27,12 @@ final class NativeTestDriver {
         RunLoop.main.add(timer!, forMode: .common)
     }
 
+    func recordInteractionTrace(_ entries: [[String: Any]]) {
+        if let data = try? JSONSerialization.data(withJSONObject: entries, options: [.sortedKeys]) {
+            try? data.write(to: directory.appendingPathComponent("interactions.json"), options: .atomic)
+        }
+    }
+
     private func poll() {
         let input = directory.appendingPathComponent("request.json")
         guard !busy, let data = try? Data(contentsOf: input),
