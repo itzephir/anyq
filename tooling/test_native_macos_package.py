@@ -214,12 +214,18 @@ def run(options):
                             identifier="compact-open-window",
                             predicate=lambda rect: rect is None,
                         )
-                        native.wait(
-                            "window-order",
-                            predicate=lambda windows: window_precedes(
-                                windows, cover["handle"], main["handle"]
-                            ),
+                        # Observe a separate single-click dismissal before reopening;
+                        # immediate timed pairs are covered by the double-click case.
+                        deadline = time.monotonic() + 2 * native.call(
+                            "double-click-interval"
                         )
+                        while time.monotonic() < deadline:
+                            assert window_precedes(
+                                native.call("window-order"),
+                                cover["handle"],
+                                main["handle"],
+                            )
+                            time.sleep(0.02)
                         native.click_tray(application.pid)
                         native.wait(
                             "ax-rect",
