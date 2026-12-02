@@ -27,8 +27,12 @@ installed hashes, daemon identity and every task/topic row were preserved;
 the rollback copy is ~/.anyq/backups/anyq-before-native-20261202T012202.app.
 
 Required local Rust, interruption, architecture, Python, OpenSpec and Swift
-production/test checks passed. Ordinary PR CI verifies the committed PNGs and
-all required cross-platform categories before this correction is finalized.
+production/test checks passed. Ordinary
+[CI run 46778673979](https://github.com/itzephir/anyq/actions/runs/46778673979)
+passed the required **CI passed** gate on `c8e1f16`, verifying all 23 tracked PNGs,
+both production architectures and every required cross-platform category without
+retries. This final task/evidence edit changes documentation only; branch
+protection still requires its automatic CI rerun before a later merge.
 
 ## Command-Q and explicit compact Quit
 
