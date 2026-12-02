@@ -20,6 +20,16 @@ Workflow [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on PRs and
 
 `CI passed` uses `always()` and checks specific dependency results. Failure, cancelled, and skipped do not pass the gate. Matrices use `fail-fast: false` so an error on one OS does not hide others' results. Only this stable final status is linked to branch protection; renaming it requires updating protection at the same time.
 
+Each test or example step in the main `Integration tests` matrix uses
+`python tooling/retry_integration.py -- COMMAND ...`: at most three total attempts
+(the initial run plus two retries), stopping immediately on success. Attempt
+numbers and every command's stdout/stderr remain in the job log. Three failures
+fail the step with the final exit code; cancellation and signal termination are
+never retried. Builds, prerequisites and other CI categories keep their existing
+execution policy, and the integration job retains its 15-minute timeout. The
+runner's process-boundary regression suite runs directly on Linux, macOS and
+Windows without retries.
+
 The native suite runs with integration-test-hooks and sends real SIGINT on Unix or CTRL_C_EVENT in a separate console on Windows. It checks commits, intermediate writes, chains, autocreate, config replacement, actual lock waits, and full stdout/stderr pipes, without skip/ignore. Workflow/file suites reject unknown TOML sections and tables instead of values without rewriting the file. Ordinary cargo test without the feature does not replace the required native target run. See the outcome table in [INTERRUPTIONS.md](INTERRUPTIONS.md).
 
 The default branch `main` is protected on GitHub. The exact configuration body is stored in [.github/branch-protection.json](../.github/branch-protection.json):
