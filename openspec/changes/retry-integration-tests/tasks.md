@@ -15,7 +15,7 @@ integration jobs; the latter separately exposed the uncovered Wayland UI failure
 
 - [x] 3.1 Preserve each failed attempt's artifact directory while keeping the three-attempt/interruption contract; verify through real subprocess regressions.
 - [x] 3.2 Wrap all native UI, shell, package, controller, SwiftUI, website/browser and installer integration steps with no nested retries; verify workflow coverage and document fresh sessions, retained evidence and unchanged golden verification.
-- [ ] 3.3 Await applied native geometry and fresh viewport sizes; add a gated real-native resize regression to desktop and shell scenarios, restore fixture dimensions and verify on Linux/macOS/Windows with existing screenshot goldens.
+- [ ] 3.3 Await changed native geometry and two fresh exact rendered viewport sizes before serial corrections; add a gated real-native resize regression to desktop and shell scenarios, restore fixture dimensions and verify on Linux/macOS/Windows with existing screenshot goldens.
 
 ## 4. Verification
 

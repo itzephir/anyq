@@ -41,6 +41,10 @@ fn request_resize(
     driver: &TestDriver,
     command: &Value,
 ) -> Result<(), String> {
+    if command["preserve_size"].as_bool().unwrap_or(false) {
+        return Ok(());
+    }
+
     let size = tauri::LogicalSize::new(
         command["width"].as_f64().unwrap_or(1000.0),
         command["height"].as_f64().unwrap_or(700.0),

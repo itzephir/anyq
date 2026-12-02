@@ -14,8 +14,9 @@ keeping persistent failures visible.
 - Preserve live output and the final failure status; never retry cancellation.
 - Retain failed native attempts' artifacts separately and start each graphical
   retry with a new session and isolated fixtures.
-- Wait for applied native sizes and fresh rendered viewport measurements before
-  correcting window decorations; cover deferred resize with real native tests.
+- Wait for observed native geometry changes and fresh exact rendered viewport
+  measurements before serial decoration corrections, accounting for Wayland
+  CSD/shadows; cover deferred resize with real native tests.
 - Verify the retry runner through real subprocess scenarios on all three CI
   operating systems and document the retry policy.
 

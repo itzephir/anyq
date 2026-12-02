@@ -12,9 +12,11 @@ GNOME sessions must pass within one attempt. Failed evidence is retained in
 `*-results-attempt-N` sibling directories and uploaded with the successful output;
 no retry changes goldens, comparison thresholds or fixture requirements.
 
-Viewport setup waits for the requested native physical size at the current DPI
-and a fresh rendered viewport before correcting decoration offsets. A bounded
-deadline fails if exact dimensions cannot be obtained. Desktop and native shell
+Viewport setup prepares the window without changing an already valid size, then
+waits for native geometry changes and two fresh rendered viewport measurements
+before applying any decoration correction. Wayland CSD/shadows can make native
+rectangles larger than the viewport; their dimensions are not an equality target.
+A bounded deadline fails if exact dimensions cannot be obtained. Desktop and native shell
 scenarios include a real deferred-resize regression: a private file gate holds
 the native resize until four completed observations still show the old viewport.
 The driver must keep waiting without issuing overlapping corrections, then reach

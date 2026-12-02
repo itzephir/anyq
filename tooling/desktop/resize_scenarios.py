@@ -59,7 +59,8 @@ def verify(driver, output):
                 observations = released.result(timeout=20)
             finally:
                 gate.touch()
-        actual = driver.call()["payload"]["viewport"]
+        response = driver.call()
+        actual = response["payload"]["viewport"]
         assert actual == target, actual
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(
@@ -67,6 +68,7 @@ def verify(driver, output):
                 {
                     "old_viewport": original,
                     "viewport": actual,
+                    "native": response["rect"],
                     "observations": observations,
                 }
             ),

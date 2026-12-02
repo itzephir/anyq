@@ -36,9 +36,12 @@ changing reviewed goldens, or changing the shipping UI.
   attempt directories before another execution. Artifact uploads include those
   directories as well as a successful attempt's ordinary output. Tests verify
   failed evidence survives and subsequent attempts receive a fresh directory.
-- Native resize waits for the requested physical size at the current DPI and a
-  fresh rendered viewport. Decoration corrections follow observed applied
-  geometry, within a deadline, instead of three immediate stale samples.
+- Native resize prepares focus/decorations/position while preserving size, then
+  measures stable geometry. An already correct viewport retains its native size.
+  Otherwise serial size corrections wait for changed native geometry and two
+  fresh stable viewport readings. Native rectangle dimensions are not an equality
+  target because Wayland CSD/shadows make them larger than the viewport. Every
+  request and observation remains within the setup deadline.
 - A private file gate defers actual native resizing while the driver observes
   the old geometry. Real desktop and shell scenarios release it only after
   several observations, then require the exact viewport and restore the fixture.
