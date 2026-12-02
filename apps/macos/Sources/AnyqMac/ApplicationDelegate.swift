@@ -13,7 +13,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private var pendingContextMenuEvent: NSEvent?
     private var presentingContextMenu = false
     private var lastStatusPress: NSEvent?
-    private var statusPressCount = 0
+    private var lastHandledStatusPressTimestamp: TimeInterval?
     #if INTEGRATION_TEST_HOOKS
     private var testDriver: NativeTestDriver?
     private(set) var statusActionCount = 0
@@ -104,15 +104,16 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private func handleStatusPress(_ event: NSEvent) {
         // The transient popover can consume the second press and reset clickCount.
         // Both delivery paths use physical press timestamps, without deferring single clicks.
-        guard lastStatusPress?.timestamp != event.timestamp else { return }
+        guard lastHandledStatusPressTimestamp != event.timestamp else { return }
+        lastHandledStatusPressTimestamp = event.timestamp
         let previous = lastStatusPress
         let interval = previous.map { event.timestamp - $0.timestamp }
         let point = event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
         let previousPoint = previous.map { $0.window?.convertPoint(toScreen: $0.locationInWindow) ?? point }
         let nearby = previousPoint.map { hypot(point.x - $0.x, point.y - $0.y) <= 4 } ?? false
-        statusPressCount = interval.map { $0 > 0 && $0 <= NSEvent.doubleClickInterval && nearby } == true ? statusPressCount + 1 : 1
+        let doubleClick = interval.map { $0 > 0 && $0 <= NSEvent.doubleClickInterval && nearby } == true
         lastStatusPress = event
-        let clickCount = statusPressCount
+        let clickCount = doubleClick ? 2 : 1
         #if INTEGRATION_TEST_HOOKS
         traceInteraction("status-press")
         statusActionCount += 1
@@ -123,8 +124,6 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         #endif
         if clickCount == 2 {
             showMain()
-            lastStatusPress = event
-            statusPressCount = clickCount
             #if INTEGRATION_TEST_HOOKS
             statusMainRequestedInHandler = true
             #endif
@@ -133,7 +132,6 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
     private func resetStatusPresses() {
         lastStatusPress = nil
-        statusPressCount = 0
     }
 
     func togglePopover() {

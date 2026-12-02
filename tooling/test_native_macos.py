@@ -291,6 +291,14 @@ def status_item_gestures(application, native):
                         windows, opened["main_window_number"], cover["handle"]
                     ),
                 )
+            native.click_tray(application.process.pid)
+            next_single = application.wait(lambda value: value["popover"])
+            assert (
+                next_single["main_presentation_count"]
+                == opened["main_presentation_count"]
+            ), next_single
+            native.key("escape")
+            application.wait(lambda value: not value["popover"])
             evidence.append(
                 {
                     "mode": mode,
@@ -300,6 +308,7 @@ def status_item_gestures(application, native):
                     "context_menu_preserved_main": True,
                     "double_click_requested_in_handler": True,
                     "native_click_count_reset": True,
+                    "next_single_click_opens_compact": True,
                     "dock_restored": True,
                 }
             )
