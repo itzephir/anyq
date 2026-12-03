@@ -25,8 +25,11 @@ attempts.append({
     'arguments': sys.argv[2:],
     'environment': os.environ['ANYQ_RETRY_FIXTURE'],
     'cwd': str(Path.cwd()),
+    'fresh_output': not Path('evidence').exists(),
 })
 record.write_text(json.dumps(attempts))
+Path('evidence').mkdir(exist_ok=True)
+Path('evidence/stage.txt').write_text(str(len(attempts)))
 print(f'child stdout {len(attempts)}', flush=True)
 print(f'child stderr {len(attempts)}', file=sys.stderr, flush=True)
 if status < 0:
@@ -39,12 +42,13 @@ sys.exit(status)
 
 
 class RetryIntegrationTests(unittest.TestCase):
-    def run_command(self, statuses, *arguments):
+    def run_command(self, statuses, *arguments, artifacts=False):
         with tempfile.TemporaryDirectory(prefix="anyq-retry-") as directory:
             result = subprocess.run(
                 [
                     sys.executable,
                     str(RUNNER),
+                    *(["--artifacts", "evidence"] if artifacts else []),
                     "--",
                     sys.executable,
                     "-c",
@@ -59,18 +63,22 @@ class RetryIntegrationTests(unittest.TestCase):
                 timeout=30,
             )
             attempts = json.loads((Path(directory) / "attempts.json").read_text())
+            evidence = {
+                str(path.parent.name): path.read_text()
+                for path in Path(directory).glob("evidence*/stage.txt")
+            }
 
             for attempt in attempts:
                 self.assertEqual(attempt["arguments"], list(arguments))
                 self.assertEqual(attempt["environment"], "inherited value")
                 self.assertTrue(Path(attempt["cwd"]).samefile(directory))
 
-            return result, attempts
+            return result, attempts, evidence
 
     def test_first_success_preserves_command_context_and_output(self):
         arguments = ("argument with spaces", '--flag="quoted"', "$(literal); & *")
 
-        result, attempts = self.run_command([0], *arguments)
+        result, attempts, _ = self.run_command([0], *arguments)
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(attempts), 1)
@@ -81,7 +89,7 @@ class RetryIntegrationTests(unittest.TestCase):
     def test_stops_on_second_or_third_success(self):
         for statuses in ([7, 0], [7, 8, 0]):
             with self.subTest(statuses=statuses):
-                result, attempts = self.run_command(statuses)
+                result, attempts, _ = self.run_command(statuses)
 
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(len(attempts), len(statuses))
@@ -91,7 +99,7 @@ class RetryIntegrationTests(unittest.TestCase):
                     self.assertIn(f"child stderr {attempt}", result.stderr)
 
     def test_three_failures_preserve_last_status_without_fourth_attempt(self):
-        result, attempts = self.run_command([7, 8, 9, 0])
+        result, attempts, _ = self.run_command([7, 8, 9, 0])
 
         self.assertEqual(result.returncode, 9, result.stderr)
         self.assertEqual(len(attempts), 3)
@@ -107,13 +115,25 @@ class RetryIntegrationTests(unittest.TestCase):
 
         for status in statuses:
             with self.subTest(status=status):
-                result, attempts = self.run_command([status, 0])
+                result, attempts, _ = self.run_command([status, 0])
 
                 expected = 130 if status == 0xC000013A else status
                 if status < 0:
                     expected = 128 - status
                 self.assertEqual(result.returncode, expected)
                 self.assertEqual(len(attempts), 1)
+
+    def test_failed_evidence_survives_and_each_attempt_has_fresh_output(self):
+        for statuses in ([7, 8, 0], [7, 8, 9, 0]):
+            with self.subTest(statuses=statuses):
+                result, attempts, evidence = self.run_command(statuses, artifacts=True)
+
+                self.assertEqual(result.returncode, statuses[2], result.stderr)
+                self.assertEqual(len(attempts), 3)
+                self.assertTrue(all(attempt["fresh_output"] for attempt in attempts))
+                expected = {"evidence-attempt-1": "1", "evidence-attempt-2": "2"}
+                expected["evidence" if statuses[2] == 0 else "evidence-attempt-3"] = "3"
+                self.assertEqual(evidence, expected)
 
     def test_missing_command_is_an_error(self):
         result = subprocess.run(

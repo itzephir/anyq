@@ -49,7 +49,7 @@ jobs:
       - name: Install latest, pinned version and reject broken downloads
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tooling/test_installers.py --target ${{ matrix.target }} --system
+        run: python tooling/retry_integration.py -- python tooling/test_installers.py --target ${{ matrix.target }} --system
       - uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.target }}

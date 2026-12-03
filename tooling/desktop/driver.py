@@ -1,6 +1,7 @@
 """Drive real native webviews through the private test-only transport."""
 
 import json
+import math
 import subprocess
 import sys
 import time
@@ -92,26 +93,75 @@ class Driver:
                 )
             time.sleep(0.05)
 
-    def resize(self, width, height, window="main", decorations=None):
-        requested_width, requested_height = width, height
-        for _ in range(3):
-            self.call(
+    def resize(self, width, height, window="main", decorations=None, resize_gate=None):
+        def geometry(response):
+            frame = response["rect"]
+            return frame["width"], frame["height"], frame["scale"]
+
+        def compensate(requested, viewport):
+            return [
+                requested[0] + width - viewport[0],
+                requested[1] + height - viewport[1],
+            ]
+
+        deadline = time.monotonic() + 20
+        response = self.call(
+            window=window,
+            native="resize",
+            preserve_size=True,
+            **({"decorations": decorations} if decorations is not None else {}),
+        )
+        previous = None
+        while time.monotonic() < deadline:
+            measured = (response["payload"]["viewport"], geometry(response))
+            if measured == previous:
+                break
+            previous = measured
+            response = self.call(window=window)
+        else:
+            raise AssertionError(
+                f"Native viewport did not settle before resize: {response}"
+            )
+
+        target = [width, height]
+        requested = target.copy()
+        viewport = response["payload"]["viewport"]
+        if viewport == target:
+            return
+        frame = response["rect"]
+        if [frame["width"], frame["height"]] == [
+            math.floor(value * frame["scale"] + 0.5) for value in requested
+        ]:
+            requested = compensate(requested, viewport)
+
+        while time.monotonic() < deadline:
+            before = geometry(response)
+            response = self.call(
                 window=window,
                 native="resize",
-                width=requested_width,
-                height=requested_height,
-                **({"decorations": decorations} if decorations is not None else {}),
+                width=requested[0],
+                height=requested[1],
+                **({"resize_gate": resize_gate} if resize_gate else {}),
             )
-            result = self.wait(
-                "return innerWidth > 0 && innerHeight > 0 ? [innerWidth,innerHeight] : false;",
-                window,
-            )["payload"]["value"]
-            if result == [width, height]:
+            previous = None
+            while time.monotonic() < deadline:
+                viewport = response["payload"]["viewport"]
+                applied = geometry(response) != before
+                measured = (viewport, geometry(response))
+                if applied and measured == previous and all(viewport):
+                    break
+                previous = measured if applied else None
+                response = self.call(window=window)
+            else:
+                break
+
+            if viewport == target:
                 return
-            requested_width += width - result[0]
-            requested_height += height - result[1]
+            requested = compensate(requested, viewport)
+
         raise AssertionError(
-            f"Native viewport did not reach {[width, height]}: {result}"
+            f"Native viewport did not reach {[width, height]}: "
+            f"viewport={response['payload']['viewport']}, native={response['rect']}"
         )
 
     def state(self):

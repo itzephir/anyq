@@ -13,6 +13,7 @@ from fixtures import Fixtures, queue_fingerprint, same_source_path
 from gnome_status_host import GnomeStatusHost
 from native_session import NativeSession
 from PIL import ImageGrab
+from resize_scenarios import verify as verify_deferred_resize
 from screenshots import platform_name
 from status_host import StatusHost
 from windows_shell import stopped as stopped_windows_shell
@@ -89,6 +90,9 @@ def run(cli, panel, home, output, configuration, profile):
         if host:
             host.start()
         driver.start(viewport=configuration["visual_defaults"]["viewport"])
+        verify_deferred_resize(
+            driver, Path(output) / platform_name() / "resize-gated.json"
+        )
         assert (
             driver.state()["snapshot"]
             == configuration["fixtures"]["primary"]["expected_snapshot"]

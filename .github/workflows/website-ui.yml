@@ -49,18 +49,18 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb openbox
       - name: Native Linux browser scenarios
         if: runner.os == 'Linux'
-        run: xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' sh -c 'openbox >/tmp/anyq-website-openbox.log 2>&1 & node tooling/website_native.cjs "$SCREENSHOT_MODE"'
+        run: python tooling/retry_integration.py --artifacts website-test-results -- xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' sh -c 'openbox >/tmp/anyq-website-openbox.log 2>&1 & node tooling/website_native.cjs "$SCREENSHOT_MODE"'
       - name: Native macOS browser scenarios
         if: runner.os == 'macOS'
-        run: node tooling/website_native.cjs "$SCREENSHOT_MODE"
+        run: python tooling/retry_integration.py --artifacts website-test-results -- node tooling/website_native.cjs "$SCREENSHOT_MODE"
       - name: Native Windows browser scenarios
         if: runner.os == 'Windows'
-        run: node tooling/website_native.cjs $env:SCREENSHOT_MODE
+        run: python tooling/retry_integration.py --artifacts website-test-results -- node tooling/website_native.cjs $env:SCREENSHOT_MODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: website-ui-${{ matrix.platform }}
-          path: website-test-results/
+          path: website-test-results*/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: inputs.mode == 'generate'
