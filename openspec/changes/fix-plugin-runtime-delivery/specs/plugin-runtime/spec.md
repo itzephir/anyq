@@ -1,11 +1,19 @@
 ## MODIFIED Requirements
 
 ### Requirement: Explicit plugin registration
-`plugin enable NAME` SHALL enable an independently installed user-wide executable by name. `plugin list`, `plugin status NAME` and `plugin disable NAME` SHALL expose lifecycle and pending/error state. Enablement SHALL persist across daemon restart and apply across active owners, while progress remains queue-local. Unknown metadata SHALL NOT enable plugins implicitly. Executable resolution SHALL preserve invocation symbolic links.
+`plugin enable NAME` SHALL enable a catalog binary for every active and subsequently started owner. `plugin list` SHALL expose user-wide installation/enablement, `plugin disable NAME` SHALL change it, and `plugin status NAME` SHALL expose queue-local progress/errors. Enablement SHALL survive restart; progress SHALL remain queue-local. Metadata SHALL NOT imply enablement. Resolution SHALL preserve absolute invocation paths and symbolic links.
 
 #### Scenario: Metadata without plugin
 - **WHEN** a task contains shell metadata but shell has not been enabled
 - **THEN** no command runs and queue ownership follows ordinary rules
+
+#### Scenario: New owner after global enablement
+- **WHEN** a custom queue is explicitly started after a plugin was globally enabled
+- **THEN** that owner uses the enabled binary without another enable command
+
+#### Scenario: Virtual environment executable
+- **WHEN** an explicitly enabled plugin uses a virtual environment interpreter through its symbolic link, either explicitly or through PATH
+- **THEN** the plugin runs with that interpreter's environment before and after daemon restart
 
 ### Requirement: Versioned executable protocol
 Plugins SHALL use protocol version 3 with JSON-lines handshake, subscriptions, deliveries, acknowledgements, requests and results. Host messages larger than a physical line SHALL use consecutive validated chunks and be reassembled completely before processing. Physical lines and plugin-originated messages SHALL remain bounded at 16 MiB. Incompatible, malformed or unresponsive plugins SHALL fail visibly without blocking the queue. Stderr SHALL remain diagnostic output.

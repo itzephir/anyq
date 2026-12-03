@@ -7,11 +7,19 @@ Run explicitly enabled local extensions against committed events while retaining
 ## Requirements
 
 ### Requirement: Explicit plugin registration
-`plugin enable NAME` SHALL enable an independently installed user-wide executable by name. `plugin list`, `plugin status NAME` and `plugin disable NAME` SHALL expose lifecycle and pending/error state. Enablement SHALL persist across daemon restart and apply across active owners, while progress remains queue-local. Unknown metadata SHALL NOT enable plugins implicitly. Executable resolution SHALL preserve invocation symbolic links.
+`plugin enable NAME` SHALL enable a catalog binary for every active and subsequently started owner. `plugin list` SHALL expose user-wide installation/enablement, `plugin disable NAME` SHALL change it, and `plugin status NAME` SHALL expose queue-local progress/errors. Enablement SHALL survive restart; progress SHALL remain queue-local. Metadata SHALL NOT imply enablement. Resolution SHALL preserve absolute invocation paths and symbolic links.
 
 #### Scenario: Metadata without plugin
 - **WHEN** a task contains shell metadata but shell has not been enabled
 - **THEN** no command runs and queue ownership follows ordinary rules
+
+#### Scenario: New owner after global enablement
+- **WHEN** a custom queue is explicitly started after a plugin was globally enabled
+- **THEN** that owner uses the enabled binary without another enable command
+
+#### Scenario: Virtual environment executable
+- **WHEN** an explicitly enabled plugin uses a virtual environment interpreter through its symbolic link, either explicitly or through PATH
+- **THEN** the plugin runs with that interpreter's environment before and after daemon restart
 
 ### Requirement: Versioned executable protocol
 Plugins SHALL use protocol version 3 with JSON-lines handshake, subscriptions, deliveries, acknowledgements, requests and results. Host messages larger than a physical line SHALL use consecutive validated chunks and be reassembled completely before processing. Physical lines and plugin-originated messages SHALL remain bounded at 16 MiB. Incompatible, malformed or unresponsive plugins SHALL fail visibly without blocking the queue. Stderr SHALL remain diagnostic output.
@@ -69,18 +77,18 @@ Enabled plugins SHALL have namespaced durable state and timers addressed by stab
 - **THEN** the other timers are delivered and can complete their tasks while the blocked task retains every slot and its original deadline
 
 ### Requirement: Existing-only background recovery
-Starting an owner on a complete current queue SHALL resume enabled plugin delivery and timers without a queue request. Background recovery SHALL NOT create or migrate missing, uninitialized, legacy or incompatible storage. Such storage SHALL leave lifecycle and observation sessions available until ordinary queue initialization succeeds.
+Starting a default owner automatically or a custom owner explicitly on a complete current queue SHALL resume globally enabled plugin delivery and timers without another queue request. Background recovery SHALL NOT create or migrate missing, uninitialized, legacy or incompatible custom storage. Such storage SHALL leave lifecycle and observation sessions available until ordinary queue initialization succeeds.
 
 #### Scenario: Observation starts the owner after a deadline
-- **WHEN** an observation client starts the owner of a complete schema-6 queue with an enabled plugin and an overdue persisted timer
-- **THEN** the original timer becomes eligible without any queue RPC, and existing completion receipts and uncertain-work barriers still apply
+- **WHEN** an observation client starts the current default owner of a complete schema-6 queue with a globally enabled plugin and overdue persisted timer
+- **THEN** the original timer becomes eligible without another queue RPC and completion receipts and uncertain-work barriers still apply
 
 #### Scenario: Observation of legacy or incomplete storage
-- **WHEN** an owner starts on missing, empty, schema-2/3/4/5 or incomplete schema-6 storage
+- **WHEN** an explicitly started custom owner addresses missing, empty, schema-2/3/4/5 or incomplete schema-6 storage
 - **THEN** background startup leaves selected storage unchanged and lifecycle and observation remain available without triggering creation, upgrade or repair
 
 #### Scenario: Disabled recovery preserves state
-- **WHEN** an owner starts after a disabled plugin's saved deadline
+- **WHEN** an owner starts after a globally disabled plugin's saved deadline
 - **THEN** that plugin does not launch and its cursor, state, receipts and original deadline remain saved
 
 ### Requirement: Managed execution completion barrier

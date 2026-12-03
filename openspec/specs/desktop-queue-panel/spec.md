@@ -41,10 +41,10 @@ The panel SHALL expose browsing, search, refresh, window navigation, and panel p
 - **THEN** no missing task or topic is created and no queued task is admitted by observation
 
 ### Requirement: Main window and compact summary
-The desktop application SHALL provide a main window for browsing and a compact system-panel summary where supported. The summary SHALL show connection state, distinct running/queued task totals, a bounded topic summary, and an action to open the main window. Opening a topic from the summary SHALL select the same topic in the main window.
+The desktop application SHALL provide a main window for browsing and a compact system-panel summary where supported. The summary SHALL show connection state, distinct running/queued task totals, a bounded topic summary, and an action to open the main window. Clients exposing topic actions in the summary SHALL select that topic in the main window. Native macOS compact topic rows SHALL remain informational and use the explicit Open window action for navigation.
 
 #### Scenario: Open topic from summary
-- **WHEN** a user selects cpu in the compact summary
+- **WHEN** a user selects cpu in the Windows or Linux compact summary that exposes topic actions
 - **THEN** the main window opens or becomes focused with cpu selected in the same database
 
 #### Scenario: Summary has limited room
@@ -71,7 +71,7 @@ macOS SHALL provide a menu-bar icon opening a popover-style panel. Windows SHALL
 - **THEN** the main window opens and supports the same queue inspection and settings
 
 ### Requirement: Panel lifecycle
-Closing the main window SHALL retain the panel entry while a usable system-panel integration exists. Closing a popover SHALL leave the desktop application usable. An explicit Quit SHALL terminate the desktop client without stopping the daemon or changing task ownership. Window closure without a usable tray SHALL NOT strand an inaccessible background client.
+Closing the main window SHALL retain the panel entry while a usable system-panel integration exists. Closing a popover SHALL leave the desktop application usable. An explicit Quit SHALL terminate the desktop client without stopping the daemon or changing task ownership. Window closure without a usable tray SHALL NOT strand an inaccessible background client. Removing or reinstalling the panel SHALL preserve a panel-started owner's availability and identity.
 
 #### Scenario: Close and reopen main window
 - **WHEN** a user closes the main window while its system-panel entry is usable and then chooses Open Window
@@ -80,6 +80,14 @@ Closing the main window SHALL retain the panel entry while a usable system-panel
 #### Scenario: Quit with running tasks
 - **WHEN** the user quits the desktop application while tasks hold slots
 - **THEN** the daemon continues serving clients and those tasks retain their slots
+
+#### Scenario: Close restored window after host loss
+- **WHEN** the system-panel host disappears and a user closes the restored focused main window while the host remains absent
+- **THEN** the desktop client exits and the same daemon preserves the queue and owned slots
+
+#### Scenario: Remove and reinstall a macOS or Windows panel
+- **WHEN** a panel-started owner is serving an existing queue and the user quits, removes and reinstalls the panel
+- **THEN** the same owner runs from a retained build outside the removable installation and serves queue requests throughout removal without changing task ownership or saved preferences
 
 ### Requirement: Database selection precedence
 The panel SHALL observe one database at a time. It SHALL select the path in the order panel-local override, inherited ANYQ_DB, shared db.path, platform default. The local override SHALL act like CLI --db for the panel. Settings SHALL expose automatic selection, a file-path override, and the effective path and source. Resetting the override SHALL restore automatic selection.
@@ -178,3 +186,105 @@ Desktop UI changes SHALL compare representative native screenshots with reviewed
 - **THEN** it compares against the reviewed golden and fails on a regression without updating the golden
 - **WHEN** the runner uses generate mode
 - **THEN** it writes a new deterministic golden for explicit review and repository commit
+
+### Requirement: System autolaunch control
+Desktop settings SHALL expose a localized accessible login-launch control backed by the same OS registration as `anyq autolaunch on/off`. The control SHALL query system state, report failures and remain separate from panel and shared configuration persistence. Changing it SHALL NOT stop active owners, processes or tasks.
+
+#### Scenario: CLI changes system registration
+- **WHEN** the user changes autolaunch in CLI and opens desktop settings
+- **THEN** the control reflects the operating system's current registration
+
+#### Scenario: System write fails
+- **WHEN** a user enables login launch and the OS registration fails
+- **THEN** settings report the failure and do not display a successful enabled state
+
+#### Scenario: Unsaved panel preferences
+- **WHEN** the user changes system autolaunch with an unsaved database/theme draft
+- **THEN** the system action neither saves that draft nor writes an autolaunch key into panel.toml
+
+### Requirement: Default startup and custom connection
+Application startup SHALL ensure the current default owner is available. Selecting, refreshing or observing a different database SHALL only connect to its explicitly started owner. A stopped custom owner SHALL produce a disconnected or stale state without starting it or falling back to another database.
+
+#### Scenario: Select a stopped custom queue
+- **WHEN** the user selects a valid custom database whose daemon is stopped
+- **THEN** the application shows the unavailable owner and the database remains stopped
+
+#### Scenario: Start selected custom owner externally
+- **WHEN** the selected custom queue is disconnected and the user explicitly starts its owner through CLI
+- **THEN** a subsequent refresh shows that queue without changing the selection
+
+### Requirement: Stable scrollable layout
+The panel SHALL preserve the horizontal position and width of content headers,
+controls and cards when selecting a task introduces vertical overflow. It SHALL
+preserve topic-card width when filtering removes or reintroduces sidebar overflow.
+Responsive topic strips SHALL retain stable space for horizontal scrolling.
+
+#### Scenario: Task details introduce scrolling
+- **WHEN** a user selects a task whose details make a previously fitting panel scroll
+- **THEN** the header controls, overview cards, search and task list keep their horizontal bounds
+- **AND** the details remain reachable by scrolling at desktop and narrow widths
+
+#### Scenario: Topic filtering changes overflow
+- **WHEN** a user filters a scrollable topic list to a fitting result and clears the filter
+- **THEN** topic cards retain the same horizontal position and width
+
+### Requirement: Native macOS client
+The macOS client SHALL use native macOS windows, controls, menus and file selection while preserving the existing observation, preferences, localization and theme behavior. Its main and compact views SHALL share one accepted snapshot from the same Rust observation runtime used by other desktop clients.
+
+#### Scenario: Native inspection
+- **WHEN** the user opens the macOS client and selects a topic and task
+- **THEN** native controls display the current queue and complete task details without modifying ownership
+
+#### Scenario: Narrow native window
+- **WHEN** the user narrows the window
+- **THEN** topic navigation, task inspection, search and settings remain accessible
+
+#### Scenario: Preserve the anyq design system
+- **WHEN** the native client displays main, compact and settings views in either theme
+- **THEN** it preserves the existing anyq semantic colors, Plex typography, topic usage bars, summary cards, task table and details hierarchy, with native macOS window chrome and interaction
+
+### Requirement: Distinct macOS status-item actions
+A normal left click on the macOS menu-bar icon SHALL toggle an anchored transient popover. Right or Control click SHALL show the native context menu. Escape and interaction outside the popover SHALL dismiss it. Closing the main window SHALL leave both status-item actions usable.
+
+#### Scenario: Immediate status-item double click
+- **WHEN** macOS delivers the second left click of a double click on the status item
+- **THEN** the main window opens directly in that event handler without a delayed gesture timer or dependency on a later reopen event
+- **AND** this also works when activation resets the native click count or the transient popover consumes the second press before the status button receives it, with the compact summary initially open or closed
+- **AND** presses more than 200 milliseconds apart (or outside a shorter system double-click interval) only toggle the compact summary without subsequently restoring the main window
+
+#### Scenario: Left click with main window closed
+- **WHEN** the user left-clicks the menu-bar icon with the main window closed
+- **THEN** the compact queue summary opens instead of the context menu
+
+#### Scenario: Right click
+- **WHEN** the user right-clicks the icon
+- **THEN** the menu offers localized Open window, Refresh, Settings and Quit actions
+
+#### Scenario: Dismiss and reopen
+- **WHEN** the user dismisses the popover with Escape or an outside click and left-clicks the icon again
+- **THEN** the compact summary opens again
+
+#### Scenario: Compact interaction does not restore the main window
+- **WHEN** the user opens or interacts with the compact summary while the main window is closed, minimized or behind another application
+- **THEN** the main window retains its visibility, minimized state and ordering until the user explicitly chooses Open window
+
+#### Scenario: Informational compact topics
+- **WHEN** the user clicks a compact topic row or presses Return without focusing Open window
+- **THEN** the compact summary remains open and does not open or raise the main window
+
+### Requirement: Separate macOS window dismissal and application exit
+Command-Q SHALL close the client's interface windows and remove its Dock presence while preserving its menu-bar icon, observation helper and daemon. Explicit main-window opening SHALL restore Dock presence. The compact summary SHALL provide a localized explicit Quit action that terminates the graphical client and observation helper without stopping the daemon or changing task ownership.
+
+#### Scenario: Command-Q from the main window
+- **WHEN** the user presses Command-Q with the main window active
+- **THEN** the window closes, the application leaves the Dock, and left-clicking the menu-bar icon still opens the compact summary
+- **AND** the daemon identity and queue contents remain unchanged
+
+#### Scenario: Restore main and Dock presence
+- **WHEN** the menu-bar-only user explicitly opens the main window through the compact action or a status-item double click
+- **THEN** the main window opens and the application returns to the Dock
+
+#### Scenario: Explicit compact Quit
+- **WHEN** the user chooses Quit in the compact summary
+- **THEN** the graphical application and observation helper exit and the menu-bar icon disappears
+- **AND** the independent daemon and all registered, running and queued tasks remain unchanged
