@@ -42,11 +42,27 @@ Execution inspection SHALL show planned/running/exited/cancelled/uncertain statu
 - **THEN** inspection retains that code and output independently of the queue task state
 
 ### Requirement: Automatic completion policy
-With autocomplete true, final confirmed exit, including a nonzero exit or launch failure with no remaining process, SHALL request ordinary task completion exactly once logically. With autocomplete false, final exit SHALL leave the task running until another completion request. Cancellation SHALL use the common completion barrier.
+With autocomplete true, confirmed final exit, including failure with no remaining process, SHALL request ordinary completion with one stable action identity. With autocomplete false, exit SHALL retain ownership. Cancellation SHALL follow the managed-work barrier. Live and recovered pending completion SHALL retry without relaunching work, retire after another caller completes the task, and use bounded fair request flow control.
 
 #### Scenario: Failed work with autocomplete
 - **WHEN** a command exits nonzero with autocomplete true
 - **THEN** its failure outcome is retained and a validated completion request releases resources
+
+#### Scenario: Recovered completion waits for another worker
+- **WHEN** recovery finds confirmed stopped autocomplete work and another managed action temporarily blocks its completion
+- **THEN** the task retains all slots until that action confirms stopped, and the plugin retries the same completion action until completion succeeds and successors are admitted
+
+#### Scenario: Recovered work was already completed
+- **WHEN** a recovered autocomplete action refers to a task that another caller already completed
+- **THEN** recovery recognizes the terminal state without relaunching work or creating another logical completion
+
+#### Scenario: Manual completion wins a live autocomplete race
+- **WHEN** a live shell plugin confirms command exit and another caller completes its task before autocomplete succeeds
+- **THEN** the live plugin confirms the terminal task state and retires that execution without restarting the plugin, repeating completion indefinitely, relaunching work or creating another completion event
+
+#### Scenario: Sixteen commands finish together
+- **WHEN** 16 admitted shell tasks exit after a shared release signal with autocomplete enabled
+- **THEN** bounded fair protocol output completes each task once, preserves the plugin process without protocol failure or uncertain work, and makes all released slots reusable
 
 ### Requirement: Process-tree cancellation barrier
 Timeout, manual completion, plugin disable and daemon shutdown SHALL coordinate termination of managed work and descendants. Resource release SHALL wait for confirmed termination; failure or uncertainty SHALL keep ownership and expose a recoverable error. Cancellation SHALL prevent later queued entries from launching.
@@ -61,3 +77,14 @@ The plugin SHALL use native process supervision on Linux, macOS and Windows with
 #### Scenario: Missing interpreter
 - **WHEN** sh is configured but its selected interpreter is unavailable
 - **THEN** no command executes and the launch failure follows the configured autocomplete policy
+
+### Requirement: Independent shell executable
+The first-party shell plugin SHALL ship as an independent native binary in the common user plugin directory. `plugin enable shell` SHALL select it without requiring a CLI executable path or runtime-mode arguments. It SHALL use the public plugin protocol and retain existing task metadata, native containment, receipts and completion behavior.
+
+#### Scenario: Enable packaged shell
+- **WHEN** the user installs anyq and enables shell by name
+- **THEN** a separate shell binary executes valid future running task plans without using the CLI as its plugin process
+
+#### Scenario: Same plan in two databases
+- **WHEN** two explicitly active queues use shell metadata with the same task name
+- **THEN** each queue executes its own committed plan and retains its own outcomes and resource ownership
