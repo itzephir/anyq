@@ -48,8 +48,12 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     func applicationDidFinishLaunching(_ notification: Notification) {
         PanelStyle.registerFonts()
         mainWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 700),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                              backing: .buffered, defer: false)
         mainWindow.title = "anyq"
+        mainWindow.titleVisibility = .hidden
+        mainWindow.titlebarAppearsTransparent = true
+        mainWindow.titlebarSeparatorStyle = .none
         mainWindow.minSize = NSSize(width: 360, height: 500)
         mainWindow.isReleasedWhenClosed = false
         mainWindow.setFrameAutosaveName("anyq-native-main")
