@@ -64,3 +64,16 @@ selection. Capture uses the actual WindowServer menu rectangle and the existing
 four-point native-frame inset. The system menu follows the pinned host appearance;
 application preferences still control the main and compact view palettes.
 No masks, resampling, automatic acceptance or comparison changes were introduced.
+
+## Integrated main window title bar
+
+[Run 49640288752](https://github.com/itzephir/anyq/actions/runs/49640288752)
+generated the 12 main window replacements from `7a5226d`. The archive matched
+GitHub's SHA-256 `b35194e30dce290fabe4dd9d46d84991015e1b7313ec13d13899d9b2a3c3108b`.
+All 23 states passed the two-launch comparison. The other 11 screenshots still
+match their existing baselines under the same comparison and remain unchanged.
+
+The configured viewport now includes the title area. Review covered the native
+buttons, uninterrupted backgrounds and vertical divider, narrow navigation,
+scrolled details, empty and missing sources, and reopening by double click.
+The existing four-point inset and pixel comparison rules are unchanged.
