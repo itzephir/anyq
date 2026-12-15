@@ -17,6 +17,34 @@ from fixtures import Fixtures, queue_fingerprint
 from native_session import NativeSession, window_precedes
 
 
+def compact_window(windows):
+    return next(
+        (
+            window
+            for window in windows
+            if 280 < window["width"] < 450 and window["height"] > 100
+        ),
+        None,
+    )
+
+
+def wait_for_compact(native, pid, *, visible=True, identifier="compact-open-window"):
+    # On a cold Intel launch, querying AX while AppKit creates the popover can
+    # block the input driver. Observe the WindowServer transition first.
+    windows = native.wait(
+        "windows",
+        pid=pid,
+        predicate=lambda items: bool(compact_window(items)) == visible,
+    )
+    native.wait(
+        "ax-rect",
+        pid=pid,
+        identifier=identifier,
+        predicate=lambda rect: bool(rect) == visible,
+    )
+    return compact_window(windows)
+
+
 def run(options):
     output = Path("native-macos-package-results").resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -103,32 +131,9 @@ def run(options):
                     # The timing fixture starts from a rendered popover, not a cold
                     # SwiftUI presentation that may still be opening after both presses.
                     native.click_tray(application.pid)
-                    native.wait(
-                        "ax-rect", pid=application.pid, identifier="compact-open-window"
-                    )
-                    native.wait(
-                        "windows",
-                        pid=application.pid,
-                        predicate=lambda windows: any(
-                            280 < window["width"] < 450 and window["height"] > 100
-                            for window in windows
-                        ),
-                    )
+                    wait_for_compact(native, application.pid)
                     native.key("escape")
-                    native.wait(
-                        "ax-rect",
-                        pid=application.pid,
-                        identifier="compact-open-window",
-                        predicate=lambda rect: rect is None,
-                    )
-                    native.wait(
-                        "windows",
-                        pid=application.pid,
-                        predicate=lambda windows: not any(
-                            280 < window["width"] < 450 and window["height"] > 100
-                            for window in windows
-                        ),
-                    )
+                    wait_for_compact(native, application.pid, visible=False)
                     native.click_tray(
                         application.pid, double_click=True, click_interval=0.26
                     )
@@ -151,22 +156,7 @@ def run(options):
                         "accessory"
                     ]
                     tray = native.click_tray(application.pid)
-                    native.wait(
-                        "ax-rect", pid=application.pid, identifier="compact-open-window"
-                    )
-                    windows = native.wait(
-                        "windows",
-                        pid=application.pid,
-                        predicate=lambda windows: any(
-                            280 < window["width"] < 450 and window["height"] > 100
-                            for window in windows
-                        ),
-                    )
-                    compact = next(
-                        window
-                        for window in windows
-                        if 280 < window["width"] < 450 and window["height"] > 100
-                    )
+                    compact = wait_for_compact(native, application.pid)
                     monitor = next(
                         monitor
                         for monitor in native.call("monitors")
@@ -191,6 +181,7 @@ def run(options):
                         tray["y"] <= compact["y"] <= tray["y"] + tray["height"] + 60
                     ), (tray, compact)
                     native.key("escape")
+                    wait_for_compact(native, application.pid, visible=False)
                     native.click_tray(application.pid, double_click=True)
                     native.wait(
                         "windows",
@@ -221,11 +212,7 @@ def run(options):
                             ),
                         )
                         native.click_tray(application.pid)
-                        native.wait(
-                            "ax-rect",
-                            pid=application.pid,
-                            identifier="compact-open-window",
-                        )
+                        wait_for_compact(native, application.pid)
                         deadline = time.monotonic() + 2 * native.call(
                             "double-click-interval"
                         )
@@ -237,12 +224,7 @@ def run(options):
                             )
                             time.sleep(0.02)
                         native.click_tray(application.pid)
-                        native.wait(
-                            "ax-rect",
-                            pid=application.pid,
-                            identifier="compact-open-window",
-                            predicate=lambda rect: rect is None,
-                        )
+                        wait_for_compact(native, application.pid, visible=False)
                         # Observe a separate single-click dismissal before reopening;
                         # immediate timed pairs are covered by the double-click case.
                         deadline = time.monotonic() + 2 * native.call(
@@ -256,23 +238,14 @@ def run(options):
                             )
                             time.sleep(0.02)
                         native.click_tray(application.pid)
-                        native.wait(
-                            "ax-rect",
-                            pid=application.pid,
-                            identifier="compact-open-window",
-                        )
+                        wait_for_compact(native, application.pid)
                         native.wait(
                             "application-state",
                             pid=application.pid,
                             predicate=lambda state: state["active"],
                         )
                         native.key("escape")
-                        native.wait(
-                            "ax-rect",
-                            pid=application.pid,
-                            identifier="compact-open-window",
-                            predicate=lambda rect: rect is None,
-                        )
+                        wait_for_compact(native, application.pid, visible=False)
                         native.wait(
                             "window-order",
                             predicate=lambda windows: window_precedes(
@@ -294,9 +267,7 @@ def run(options):
                         "accessory"
                     ]
                     native.click_tray(application.pid)
-                    native.wait(
-                        "ax-rect", pid=application.pid, identifier="compact-quit"
-                    )
+                    wait_for_compact(native, application.pid, identifier="compact-quit")
                     if cycle == 0:
                         quit_button = native.wait(
                             "ax-rect",
