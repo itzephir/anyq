@@ -102,8 +102,8 @@ final class NativeTestDriver {
         reply(id)
     }
 
-    private func rect(_ window: NSWindow?) -> Any {
-        guard let window, window.isVisible, let view = window.contentView else { return NSNull() }
+    private func rect(_ view: NSView?) -> Any {
+        guard let view, let window = view.window, window.isVisible, !view.isHiddenOrHasHiddenAncestor else { return NSNull() }
         let frame = window.convertToScreen(view.convert(view.bounds, to: nil))
         return ["x": frame.minX, "y": NSScreen.screens[0].frame.maxY - frame.maxY,
                 "width": frame.width, "height": frame.height, "scale": window.backingScaleFactor]
@@ -145,12 +145,17 @@ final class NativeTestDriver {
         result["compact_is_panel"] = application.popover.contentViewController?.view.window is NSPanel
         result["application_main_window"] = NSApp.mainWindow?.windowNumber as Any? ?? NSNull()
         result["application_key_window"] = NSApp.keyWindow?.windowNumber as Any? ?? NSNull()
-        result["main"] = rect(application.mainWindow)
+        result["main"] = rect(application.mainWindow.contentView)
+        result["main_buttons"] = [
+            "close": rect(application.mainWindow.standardWindowButton(.closeButton)),
+            "minimize": rect(application.mainWindow.standardWindowButton(.miniaturizeButton)),
+            "zoom": rect(application.mainWindow.standardWindowButton(.zoomButton))
+        ]
         result["main_visible"] = application.mainWindow.isVisible
         result["main_minimized"] = application.mainWindow.isMiniaturized
         result["main_window_number"] = application.mainWindow.windowNumber
-        result["settings"] = rect(application.settingsWindow)
-        result["compact"] = application.popover.isShown ? rect(application.popover.contentViewController?.view.window) : NSNull()
+        result["settings"] = rect(application.settingsWindow?.contentView)
+        result["compact"] = application.popover.isShown ? rect(application.popover.contentViewController?.view.window?.contentView) : NSNull()
         result["topic"] = application.store.topic?.name as Any? ?? NSNull()
         result["visible_tasks"] = application.store.tasks.map(\.id)
         result["task"] = application.store.selectedTask as Any? ?? NSNull()

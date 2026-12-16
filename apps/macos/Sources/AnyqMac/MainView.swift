@@ -11,6 +11,7 @@ struct MainView: View {
                     HStack(spacing: 0) {
                         TopicSidebar(store: store).frame(width: 236)
                         Rectangle().fill(PanelStyle.line).frame(width: 1)
+                            .ignoresSafeArea(edges: .top)
                         QueueView(store: store, showSettings: showSettings)
                     }
                 } else {

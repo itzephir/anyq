@@ -95,6 +95,12 @@ class Application:
         self.log.close()
 
 
+def click_center(native, rect):
+    native.call(
+        "click", x=rect["x"] + rect["width"] / 2, y=rect["y"] + rect["height"] / 2
+    )
+
+
 def click_identifier(native, application, identifier, role=None):
     rect = native.wait(
         "ax-rect",
@@ -102,9 +108,7 @@ def click_identifier(native, application, identifier, role=None):
         identifier=identifier,
         **({"role": role} if role else {}),
     )
-    native.call(
-        "click", x=rect["x"] + rect["width"] / 2, y=rect["y"] + rect["height"] / 2
-    )
+    click_center(native, rect)
     return rect
 
 
@@ -172,10 +176,17 @@ def compact_independence(application, native):
                 ),
             )
 
-    application.call("close_main")
+    application.call("show_main")
+    native.wait("focus", pid=application.process.pid)
+    window = application.wait(
+        lambda value: value["main"] and all(value["main_buttons"].values()),
+        action="presentation",
+    )
+    click_center(native, window["main_buttons"]["close"])
     application.wait(lambda value: not value["main_visible"])
     exercise(False, False)
-    application.call("minimize_main")
+    window = application.call("presentation")
+    click_center(native, window["main_buttons"]["minimize"])
     minimized = application.wait(lambda value: value["main_minimized"])
     exercise(minimized["main_visible"], True)
     cover = native.call("fixture-window", visible=True)
@@ -741,6 +752,15 @@ def run(options):
                         role="AXButton",
                     )
                     inset = visual["capture_inset"]
+                    if case["surface"] == "main":
+                        for button in result["main_buttons"].values():
+                            assert button and (
+                                rect["x"] + inset <= button["x"]
+                                and button["x"] + button["width"]
+                                <= rect["x"] + rect["width"] - inset
+                                and rect["y"] + inset <= button["y"]
+                                and button["y"] + button["height"] <= control["y"]
+                            ), (rect, button, control)
                     assert (
                         rect["x"] + inset <= control["x"]
                         and rect["y"] + inset <= control["y"]

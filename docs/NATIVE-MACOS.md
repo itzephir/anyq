@@ -28,6 +28,12 @@ file selection and text selection. It offers the same observation-only controls
 as the other desktop clients. The canonical SVG and adaptive application icon
 come from branding/; fonts and their licenses remain in apps/desktop/ui/assets.
 
+The main window draws its opaque panel backgrounds under the transparent
+AppKit title bar. The sidebar divider reaches the top in the wide layout.
+In narrow windows the navigation background spans the full width. The window
+keeps its name for system menus while hiding the centered title and separator.
+SwiftUI keeps interactive content below the standard window buttons.
+
 `PanelStyle` owns the native equivalents of the tokens in
 `apps/desktop/ui/panel.css`. Shared button, field, row and status styles avoid
 default blue List selections or grouped Form chrome replacing the product design.
@@ -120,7 +126,10 @@ permissions. The test config fixes fixtures, clock, timezone, theme, language,
 viewport, topic/task selection, empty search, initial scroll and cleared focus.
 The compact panel uses its intrinsic content height at a 320-point width, including
 one-topic, empty and error-state coverage. Every screenshot uses displayed
-WindowServer pixels at native scale. Its configured four-point inset excludes the
+WindowServer pixels at native scale. Main window captures include the integrated
+title bar and standard window buttons in the configured viewport. Native input
+clicks the actual close and minimize buttons before reopening from the popover.
+The configured four-point inset excludes the
 WindowServer's dithered border and rounded frame. All application controls remain
 inside this region; native accessibility bounds are asserted before capture.
 Analysis of two clean runs found differences only within that native frame;
