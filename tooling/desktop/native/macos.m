@@ -149,19 +149,16 @@ static id findIdentifier(AXUIElementRef element, NSString *identifier, NSString 
     return nil;
 }
 
-static id windowControl(AXUIElementRef application, NSString *identifier, NSString *role) {
-    // AppKit can expose a popover as a top-level sibling of the main window.
-    // Restrict control lookup to those surfaces so it never expands system menus.
-    for (id child in attribute(application, kAXChildrenAttribute)) {
-        AXUIElementRef element = (__bridge AXUIElementRef)child;
-        id surface = attribute(element, kAXRoleAttribute);
-        if (![surface isEqual:(__bridge NSString *)kAXWindowRole]
-            && ![surface isEqual:(__bridge NSString *)kAXPopoverRole]) continue;
-
-        id found = findIdentifier(element, identifier, role, 0);
+static id applicationControl(AXUIElementRef application, NSString *identifier, NSString *role) {
+    // AppKit exposes the popover under its status item. Search the windows and
+    // menu bar extras directly, avoiding lazy expansion of unrelated system menus.
+    for (id window in attribute(application, kAXWindowsAttribute)) {
+        id found = findIdentifier((__bridge AXUIElementRef)window, identifier, role, 0);
         if (found) return found;
     }
-    return nil;
+
+    id extras = attribute(application, kAXExtrasMenuBarAttribute);
+    return extras ? findIdentifier((__bridge AXUIElementRef)extras, identifier, role, 0) : nil;
 }
 
 static id visibleButton(AXUIElementRef element, NSString *title, NSUInteger depth) {
@@ -261,7 +258,7 @@ static id perform(NSDictionary *command) {
     }
     if ([action isEqual:@"ax-rect"]) {
         AXUIElementRef application = AXUIElementCreateApplication([command[@"pid"] intValue]);
-        id found = windowControl(application, command[@"identifier"], command[@"role"]);
+        id found = applicationControl(application, command[@"identifier"], command[@"role"]);
         CFRelease(application);
         return found ?: [NSNull null];
     }
